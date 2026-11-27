@@ -1,0 +1,167 @@
+import { useEffect, useState } from 'react';
+import { listSources } from '@/services/api/sourcesApi';
+import { MARKET_LABEL } from '@/constants/jobs';
+import { formatDate, timeAgo } from '@/utils/format';
+import { useStats } from '@/hooks/useStats';
+import Icon from '@/components/Icon';
+
+const STATUS = {
+  ok: { tone: 'good', text: 'OK' },
+  error: { tone: 'bad', text: 'Error' },
+  disabled: { tone: 'muted', text: 'Needs API key' },
+  skipped: { tone: 'muted', text: 'Skipped' },
+};
+
+function SourceCard({ s, running, onFetch }) {
+  const [showCompanies, setShowCompanies] = useState(false);
+  const st = s.enabled
+    ? STATUS[s.state?.lastStatus] || { tone: 'muted', text: 'Not run yet' }
+    : s.unofficial ? { tone: 'muted', text: 'Turned off' } : STATUS.disabled;
+  const partial = s.state?.lastStatus === 'ok' && s.state?.lastError;
+
+  return (
+    <article className="source-card">
+      <header className="source-head">
+        <div>
+          <h3>
+            <a href={s.website} target="_blank" rel="noopener">{s.name}</a>
+          </h3>
+          <div className="badges">
+            <span className="badge badge-plain">{s.type}</span>
+            {s.unofficial && <span className="badge badge-warn" title="No public API; the site's terms forbid scraping. Logged-out, low-volume, personal use.">Unofficial · at your own risk</span>}
+            {s.markets.map((m) => <span key={m} className="badge badge-plain">{MARKET_LABEL[m]}</span>)}
+          </div>
+        </div>
+        <span className={`pill pill-${partial ? 'warn' : st.tone}`}>{partial ? 'Partial' : st.text}</span>
+      </header>
+
+      <dl className="source-stats">
+        <div><dt>Jobs now</dt><dd>{s.jobCount}</dd></div>
+        <div><dt>Last fetch</dt><dd>{s.state?.lastSuccessAt ? timeAgo(s.state.lastSuccessAt) : '—'}</dd></div>
+        <div><dt>Fetched / kept / new</dt><dd>{s.state?.lastStatus === 'ok' || s.state?.lastSuccessAt ? `${s.state.lastFetched} / ${s.state.lastKept} / ${s.state.lastNew}` : '—'}</dd></div>
+        <div><dt>Interval</dt><dd>every {s.minIntervalMinutes >= 60 ? `${s.minIntervalMinutes / 60}h` : `${s.minIntervalMinutes}m`}</dd></div>
+      </dl>
+
+      {s.state?.lastError && <p className={`source-error ${partial ? 'warn' : ''}`}>{s.state.lastError}</p>}
+
+      <p className="small">{s.terms}</p>
+      <p className="small muted">
+        Endpoint: <code>{s.endpoint.split('\n')[0]}</code>
+        {s.endpoint.includes('\n') && ` (+${s.endpoint.split('\n').length - 1} more)`}
+        {s.docs && <> · <a href={s.docs} target="_blank" rel="noopener">API docs</a></>}
+        {s.usesKeywords && <> · uses your search keywords</>}
+      </p>
+
+      {s.requiresKey && !s.enabled && s.setupHint && <p className="small key-hint">{s.setupHint}</p>}
+
+      {s.requiresKey && !s.enabled && !s.setupHint && (
+        <p className="small key-hint">
+          Add {s.envKeys.map((k, i) => <span key={k}>{i > 0 && ' and '}<code>{k}</code></span>)} to <code>j-hunter-be/.env</code> and restart.{' '}
+          {s.signup && <a href={s.signup} target="_blank" rel="noopener">Get a free key</a>}
+        </p>
+      )}
+
+      {s.companies && (
+        <div className="small">
+          <button className="link-btn" onClick={() => setShowCompanies((v) => !v)}>
+            {showCompanies ? 'Hide' : 'Show'} {s.companies.length} companies
+          </button>
+          {showCompanies && (
+            <div className="company-list">
+              {s.companies.map((c) => <span key={c.slug} className="chip">{c.name}</span>)}
+            </div>
+          )}
+        </div>
+      )}
+
+      {s.enabled && (
+        <footer className="source-foot">
+          <button className="btn btn-sm" disabled={running} onClick={() => onFetch(s.key)} title="Fetch now, ignoring the interval">
+            <Icon name="refresh" size={13} /> Fetch now
+          </button>
+        </footer>
+      )}
+    </article>
+  );
+}
+
+export default function SourcesPage() {
+  const { stats, dataVersion, triggerRefresh } = useStats();
+  const [data, setData] = useState(null);
+  const [error, setError] = useState(null);
+  const running = Boolean(stats?.refresh?.running);
+
+  useEffect(() => {
+    listSources().then(setData).catch((e) => setError(e.message));
+  }, [dataVersion, running]);
+
+  return (
+    <div className="page">
+      <div className="page-head">
+        <div>
+          <h1>Sources</h1>
+          <p className="muted">
+            Every site and API J-Hunter reads, with its terms. Auto-refresh: <code>{data?.schedule.cron}</code> ({data?.schedule.timezone}).
+            Each source also has its own minimum interval so we stay within its rate limits.
+          </p>
+        </div>
+        <button className="btn btn-primary" disabled={running} onClick={() => triggerRefresh({ force: true })}>
+          <Icon name="refresh" size={15} className={running ? 'spin' : ''} /> {running ? 'Refreshing…' : 'Fetch all now'}
+        </button>
+      </div>
+
+      {error && <p className="error">{error}</p>}
+      {!data && !error && <div className="loading">Loading…</div>}
+
+      {data && (
+        <>
+          <h2 className="section-title">Connected ({data.active.filter((s) => s.enabled).length} of {data.active.length})</h2>
+          <div className="source-grid">
+            {data.active.map((s) => (
+              <SourceCard key={s.key} s={s} running={running} onFetch={(key) => triggerRefresh({ sources: [key], force: true })} />
+            ))}
+          </div>
+
+          <h2 className="section-title">Not connected yet: planned for phase 2</h2>
+          <p className="muted small">
+            These sites have no public API and no crawler yet. LinkedIn, Naukri, Indeed and Glassdoor are read by the crawler sources above (through <code>scraper-service</code>). Add jobs you find on the sites below to the Tracker by hand.
+          </p>
+          <div className="planned-grid">
+            {data.planned.map((p) => (
+              <div key={p.key} className="planned-card">
+                <a href={p.website} target="_blank" rel="noopener"><strong>{p.name}</strong></a>
+                <p className="small muted">{p.note}</p>
+              </div>
+            ))}
+          </div>
+
+          {stats?.recentRuns?.length > 0 && (
+            <>
+              <h2 className="section-title">Recent refresh runs</h2>
+              <table className="runs">
+                <thead>
+                  <tr><th>#</th><th>Started</th><th>Trigger</th><th>Status</th><th>Jobs kept</th><th>New</th><th>Strong new</th><th>Removed</th><th>Took</th></tr>
+                </thead>
+                <tbody>
+                  {stats.recentRuns.map((r) => (
+                    <tr key={r.id}>
+                      <td>{r.id}</td>
+                      <td>{formatDate(r.startedAt)} {new Date(r.startedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</td>
+                      <td>{r.trigger}</td>
+                      <td><span className={`pill pill-${r.status === 'ok' ? 'good' : r.status === 'running' || r.status === 'skipped' ? 'muted' : r.status === 'partial' ? 'warn' : 'bad'}`}>{r.status}</span></td>
+                      <td>{r.totals?.kept ?? '—'}</td>
+                      <td>{r.totals?.new ?? '—'}</td>
+                      <td>{r.totals?.newHighMatch ?? '—'}</td>
+                      <td>{r.totals?.removed ?? '—'}</td>
+                      <td>{r.totals?.ms ? `${Math.round(r.totals.ms / 1000)}s` : '—'}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </>
+          )}
+        </>
+      )}
+    </div>
+  );
+}

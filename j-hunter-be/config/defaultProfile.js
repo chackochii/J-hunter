@@ -1,0 +1,37 @@
+/** Starting profile: MERN + Python/FastAPI developer with 3 years of experience. Editable in the UI. */
+export const DEFAULT_PROFILE = {
+  id: 1,
+  name: '',
+  yearsExperience: 3,
+  skills: [
+    { name: 'React', core: true },
+    { name: 'Node.js', core: true },
+    { name: 'Express', core: true },
+    { name: 'MongoDB', core: true },
+    { name: 'JavaScript', core: true },
+    { name: 'Python', core: true },
+    { name: 'FastAPI', core: true },
+    { name: 'TypeScript', core: false },
+    { name: 'Redux', core: false },
+    { name: 'Next.js', core: false },
+    { name: 'REST API', core: false },
+    { name: 'PostgreSQL', core: false },
+    { name: 'SQL', core: false },
+    { name: 'Docker', core: false },
+    { name: 'AWS', core: false },
+    { name: 'Git', core: false },
+    { name: 'HTML/CSS', core: false },
+    { name: 'Tailwind', core: false },
+    { name: 'Redis', core: false },
+    { name: 'Microservices', core: false },
+  ],
+  preferredTitles: [
+    'MERN', 'Full Stack', 'Fullstack', 'Backend', 'Back End', 'Node.js', 'Node', 'React',
+    'Python', 'FastAPI', 'JavaScript', 'Software Engineer', 'Software Developer', 'SDE', 'Web Developer',
+  ],
+  // Used as search terms by sources that support keyword search (Himalayas, Adzuna, Jooble, JSearch).
+  searchKeywords: ['MERN', 'Node.js', 'React', 'FastAPI', 'Python developer', 'Full Stack'],
+  avoidKeywords: ['WordPress', 'Salesforce', 'SAP', 'Magento', 'Drupal'],
+  preferredCities: [],
+  alertMinScore: 60,
+};

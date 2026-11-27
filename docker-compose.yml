@@ -1,0 +1,19 @@
+# Optional: run PostgreSQL in Docker instead of a local install.
+#   docker compose up -d db
+# then in j-hunter-be/.env set:
+#   DB_HOST=localhost  DB_PORT=5433  DB_USER=jhunter  DB_PASSWORD=jhunter  DB_NAME=jhunter
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: jhunter
+      POSTGRES_PASSWORD: jhunter
+      POSTGRES_DB: jhunter
+    ports:
+      - "5433:5432" # 5433 on the host so it doesn't clash with a local PostgreSQL on 5432
+    volumes:
+      - jhunter-pg:/var/lib/postgresql/data
+
+volumes:
+  jhunter-pg:

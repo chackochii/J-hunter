@@ -1,0 +1,102 @@
+import { useEffect, useRef, useState } from 'react';
+import { NavLink, useNavigate } from 'react-router-dom';
+import Icon from '@/components/Icon';
+import { useStats } from '@/hooks/useStats';
+import { timeAgo } from '@/utils/format';
+
+function AlertsMenu({ stats, onClose }) {
+  const { markSeen } = useStats();
+  const navigate = useNavigate();
+  const [perm, setPerm] = useState(typeof Notification !== 'undefined' ? Notification.permission : 'unsupported');
+
+  return (
+    <div className="popover" role="dialog" aria-label="Alerts">
+      <h3>Since your last visit</h3>
+      <p className="muted small">Last marked seen {timeAgo(stats.lastVisitAt)}</p>
+      <div className="alert-stats">
+        <div><strong>{stats.newSinceVisit}</strong><span>new jobs</span></div>
+        <div><strong>{stats.newHighMatch}</strong><span>matches ≥ {stats.alertMinScore}%</span></div>
+      </div>
+      <div className="popover-actions">
+        <button className="btn btn-primary btn-sm" onClick={() => { navigate(`/?new=1&min=${stats.alertMinScore}`); onClose(); }}>
+          Show strong matches
+        </button>
+        <button className="btn btn-sm" onClick={() => { navigate('/?new=1'); onClose(); }}>All new</button>
+        <button className="btn btn-ghost btn-sm" onClick={async () => { await markSeen(); onClose(); }}>Mark all seen</button>
+      </div>
+      <div className="popover-foot">
+        {perm === 'granted' && <span className="muted small">Desktop notifications are on.</span>}
+        {perm === 'default' && (
+          <button className="link-btn small" onClick={async () => setPerm(await Notification.requestPermission())}>
+            Turn on desktop notifications
+          </button>
+        )}
+        {perm === 'denied' && <span className="muted small">Notifications are blocked in this browser.</span>}
+      </div>
+    </div>
+  );
+}
+
+export default function Header() {
+  const { stats, error, triggerRefresh } = useStats();
+  const [open, setOpen] = useState(false);
+  const ref = useRef(null);
+
+  useEffect(() => {
+    if (!open) return undefined;
+    const onDown = (e) => ref.current && !ref.current.contains(e.target) && setOpen(false);
+    document.addEventListener('mousedown', onDown);
+    return () => document.removeEventListener('mousedown', onDown);
+  }, [open]);
+
+  const r = stats?.refresh;
+  const lastRun = stats?.lastRun;
+
+  return (
+    <header className="topbar">
+      <div className="topbar-inner">
+        <NavLink to="/" className="brand">
+          <img src="/favicon.svg" alt="" width="28" height="28" />
+          <span>J-Hunter</span>
+        </NavLink>
+        <nav className="nav">
+          <NavLink to="/" end>Jobs</NavLink>
+          <NavLink to="/tracker">
+            Tracker
+            {stats?.applications && Object.values(stats.applications).reduce((a, b) => a + b, 0) > 0 && (
+              <span className="nav-count">{Object.values(stats.applications).reduce((a, b) => a + b, 0)}</span>
+            )}
+          </NavLink>
+          <NavLink to="/sources">Sources</NavLink>
+          <NavLink to="/profile">Profile</NavLink>
+        </nav>
+
+        <div className="topbar-right">
+          {error && <span className="pill pill-bad" title={error}>API offline</span>}
+          <span className="refresh-state muted small">
+            {r?.running
+              ? `Refreshing… ${r.done}/${r.total}${r.active?.length ? ` (${r.active.join(', ')})` : ''}`
+              : lastRun?.finishedAt
+                ? `Updated ${timeAgo(lastRun.finishedAt)}`
+                : 'Never refreshed'}
+          </span>
+          <button
+            className="btn btn-sm"
+            onClick={() => triggerRefresh()}
+            disabled={r?.running}
+            title="Fetch sources that are due (respects each source's rate limit)"
+          >
+            <Icon name="refresh" size={14} className={r?.running ? 'spin' : ''} /> Refresh
+          </button>
+          <div className="alerts" ref={ref}>
+            <button className="icon-btn" onClick={() => setOpen((o) => !o)} aria-label="Alerts" aria-expanded={open}>
+              <Icon name="bell" size={18} />
+              {stats?.newHighMatch > 0 && <span className="bell-count">{stats.newHighMatch > 99 ? '99+' : stats.newHighMatch}</span>}
+            </button>
+            {open && stats && <AlertsMenu stats={stats} onClose={() => setOpen(false)} />}
+          </div>
+        </div>
+      </div>
+    </header>
+  );
+}

@@ -1,0 +1,100 @@
+import path from 'node:path';
+import tls from 'node:tls';
+import { fileURLToPath } from 'node:url';
+import dotenv from 'dotenv';
+
+const here = path.dirname(fileURLToPath(import.meta.url));
+// Always load j-hunter-be/.env, no matter which folder the process was started from.
+dotenv.config({ path: path.resolve(here, '../.env'), quiet: true });
+
+const env = process.env;
+const int = (v, d) => (v === undefined || v === '' ? d : Number.parseInt(v, 10));
+const bool = (v, d) =>
+  v === undefined || v === '' ? d : ['1', 'true', 'yes', 'on'].includes(String(v).toLowerCase());
+
+/**
+ * Networks that inspect HTTPS (common on work laptops) re-sign every site with a company certificate
+ * that Windows / macOS trust but Node.js does not, so every fetch fails with "fetch failed"
+ * (SELF_SIGNED_CERT_IN_CHAIN). Trust the operating system's certificates as well as Node's own.
+ * Certificates are still checked. Needs Node 22.19+ or 24.5+; on older Node, set NODE_EXTRA_CA_CERTS.
+ */
+function trustSystemCertificates() {
+  if (!bool(env.USE_SYSTEM_CA, true)) return 'off';
+  if (typeof tls.getCACertificates !== 'function' || typeof tls.setDefaultCACertificates !== 'function') {
+    return 'unsupported';
+  }
+  try {
+    const certs = new Set([...tls.getCACertificates('default'), ...tls.getCACertificates('system')]);
+    tls.setDefaultCACertificates([...certs]);
+    return 'on';
+  } catch (err) {
+    return `failed: ${err.message}`;
+  }
+}
+const systemCa = trustSystemCertificates();
+
+export const config = {
+  env: env.NODE_ENV || 'development',
+  port: int(env.PORT, 5000),
+  corsOrigin: env.CORS_ORIGIN || 'http://localhost:5173',
+
+  db: {
+    url: env.DATABASE_URL || '',
+    host: env.DB_HOST || 'localhost',
+    port: int(env.DB_PORT, 5432),
+    name: env.DB_NAME || 'jhunter',
+    user: env.DB_USER || 'postgres',
+    password: env.DB_PASSWORD || '',
+    ssl: bool(env.DB_SSL, false),
+    logging: bool(env.DB_LOGGING, false),
+    // Creates the database on first run if it does not exist (needs CREATEDB rights).
+    autoCreate: bool(env.DB_AUTO_CREATE, true),
+  },
+
+  refresh: {
+    // Every 6 hours by default. Remotive asks for max ~4 fetches/day.
+    cron: env.REFRESH_CRON || '0 */6 * * *',
+    onStart: bool(env.REFRESH_ON_START, true),
+    timezone: env.TIMEZONE || 'Asia/Kolkata',
+    concurrency: int(env.REFRESH_CONCURRENCY, 4),
+  },
+
+  jobs: {
+    // Aggregator-board jobs older than this are ignored (company ATS boards only list open jobs).
+    maxAgeDays: int(env.JOB_MAX_AGE_DAYS, 45),
+    // Jobs not seen again for this many days (from a source that ran OK) are removed.
+    staleDays: int(env.JOB_STALE_DAYS, 10),
+  },
+
+  keys: {
+    adzunaAppId: env.ADZUNA_APP_ID || '',
+    adzunaAppKey: env.ADZUNA_APP_KEY || '',
+    joobleKey: env.JOOBLE_API_KEY || '',
+    rapidApiKey: env.RAPIDAPI_KEY || '',
+  },
+
+  jsearch: {
+    // RapidAPI free tier is ~200 requests/month; this source runs once a day.
+    maxQueries: int(env.JSEARCH_MAX_QUERIES, 3),
+  },
+
+  // LinkedIn / Naukri / Indeed / Glassdoor crawlers, through the local scraper-service (Python + JobSpy).
+  scraper: {
+    enabled: bool(env.ENABLE_SCRAPERS, false),
+    url: (env.SCRAPER_SERVICE_URL || '').replace(/\/+$/, ''),
+    sites: (env.SCRAPER_SITES || 'linkedin,naukri,indeed,glassdoor')
+      .split(',')
+      .map((s) => s.trim().toLowerCase())
+      .filter(Boolean),
+    // Searches per site per run (your search keywords, rotating), plus one remote-only search.
+    maxQueries: Math.min(Math.max(int(env.SCRAPER_MAX_QUERIES, 3), 1), 6),
+    resultsPerQuery: Math.min(Math.max(int(env.SCRAPER_RESULTS_PER_QUERY, 20), 5), 50),
+    hoursOld: Math.min(Math.max(int(env.SCRAPER_HOURS_OLD, 72), 24), 720),
+    // Never more often than every 6 hours per site.
+    intervalMinutes: Math.max(int(env.SCRAPER_INTERVAL_MINUTES, 720), 360),
+  },
+
+  userAgent: env.HTTP_USER_AGENT || 'J-Hunter/1.0 (personal job-search aggregator)',
+  // 'on' | 'off' (USE_SYSTEM_CA=false) | 'unsupported' (Node too old) | 'failed: …'
+  systemCa,
+};

@@ -1,0 +1,7 @@
+# J-Hunter scraper service (Python 3.11+)
+# JobSpy changes whenever the job sites change their pages. If a site starts failing, first try:
+#   pip install -U python-jobspy
+python-jobspy>=1.5,<2
+fastapi>=0.115
+uvicorn[standard]>=0.30
+certifi

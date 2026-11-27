@@ -1,0 +1,63 @@
+/* Design tokens (light + dark). Component and page styles live in styles/app.css. */
+@import './styles/app.css';
+
+/* ------------------------------------------------------------------ tokens */
+:root {
+  --bg: #f5f6f3;
+  --surface: #ffffff;
+  --surface-2: #f0f2ee;
+  --border: #e1e5df;
+  --border-strong: #cdd3cb;
+  --text: #18201c;
+  --muted: #5c6862;
+  --accent: #0f766e;
+  --accent-strong: #115e59;
+  --accent-soft: #e3f3ef;
+  --on-accent: #ffffff;
+  --great: #15803d;
+  --good: #0f766e;
+  --fair: #b45309;
+  --low: #8a948f;
+  --bad: #b42318;
+  --bad-soft: #fdecea;
+  --good-soft: #e6f5ea;
+  --warn-soft: #fdf3e2;
+  --new: #6d28d9;
+  --new-soft: #f1ebfd;
+  --shadow: 0 1px 2px rgb(16 24 20 / 0.06), 0 1px 1px rgb(16 24 20 / 0.03);
+  --shadow-lg: 0 18px 50px rgb(16 24 20 / 0.18);
+  --radius: 12px;
+  --radius-sm: 8px;
+  --font: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --mono: ui-monospace, 'Cascadia Code', 'SF Mono', Consolas, monospace;
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0e1311;
+    --surface: #151b19;
+    --surface-2: #1b2320;
+    --border: #26302c;
+    --border-strong: #34403b;
+    --text: #e6ece9;
+    --muted: #96a39d;
+    --accent: #2bb3a3;
+    --accent-strong: #5fd3c4;
+    --accent-soft: #12302b;
+    --on-accent: #06201c;
+    --great: #4ade80;
+    --good: #2bb3a3;
+    --fair: #f0a33a;
+    --low: #6d7873;
+    --bad: #f87171;
+    --bad-soft: #3a1717;
+    --good-soft: #12301d;
+    --warn-soft: #3a2a10;
+    --new: #b79cff;
+    --new-soft: #2a2145;
+    --shadow: 0 1px 2px rgb(0 0 0 / 0.4);
+    --shadow-lg: 0 18px 50px rgb(0 0 0 / 0.55);
+    color-scheme: dark;
+  }
+}

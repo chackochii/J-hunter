@@ -1,0 +1,230 @@
+import { useCallback, useEffect, useState } from 'react';
+import { createApplication, deleteApplication, listApplications, updateApplication } from '@/services/api/applicationsApi';
+import { MARKET_LABEL, STATUSES } from '@/constants/jobs';
+import { formatDate, timeAgo } from '@/utils/format';
+import { useToast } from '@/hooks/useToast';
+import { useStats } from '@/hooks/useStats';
+import Icon from '@/components/Icon';
+import Modal from '@/components/Modal';
+
+const toInputDate = (v) => (v ? new Date(v).toISOString().slice(0, 10) : '');
+const EMPTY = { title: '', company: '', location: '', url: '', source: '', status: 'saved', notes: '', appliedAt: '', nextStepAt: '' };
+
+function ApplicationForm({ initial, onSave, onDelete, onClose }) {
+  const [form, setForm] = useState(() => ({
+    ...EMPTY,
+    ...initial,
+    appliedAt: toInputDate(initial?.appliedAt),
+    nextStepAt: toInputDate(initial?.nextStepAt),
+  }));
+  const [saving, setSaving] = useState(false);
+  const set = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.value }));
+  const isNew = !initial?.id;
+
+  const submit = async (e) => {
+    e.preventDefault();
+    setSaving(true);
+    try {
+      await onSave({
+        ...form,
+        appliedAt: form.appliedAt || null,
+        nextStepAt: form.nextStepAt || null,
+        url: form.url || null,
+      });
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <Modal
+      title={isNew ? 'Add a job to your tracker' : 'Edit application'}
+      onClose={onClose}
+      footer={
+        <>
+          {!isNew && (
+            <button type="button" className="btn btn-danger" onClick={onDelete}>
+              <Icon name="trash" size={14} /> Delete
+            </button>
+          )}
+          <span className="spacer" />
+          <button type="button" className="btn btn-ghost" onClick={onClose}>Cancel</button>
+          <button type="submit" form="app-form" className="btn btn-primary" disabled={saving}>{saving ? 'Saving…' : 'Save'}</button>
+        </>
+      }
+    >
+      <form id="app-form" className="form-grid" onSubmit={submit}>
+        {isNew && (
+          <p className="muted small span-2">
+            For jobs you found yourself — LinkedIn, Naukri, referrals, company sites.
+          </p>
+        )}
+        <label>Job title<input required value={form.title} onChange={set('title')} disabled={!isNew && Boolean(initial.jobId)} /></label>
+        <label>Company<input required value={form.company} onChange={set('company')} disabled={!isNew && Boolean(initial.jobId)} /></label>
+        <label>Location<input value={form.location || ''} onChange={set('location')} placeholder="Bengaluru / Remote" /></label>
+        <label>Found on<input value={form.source || ''} onChange={set('source')} placeholder="LinkedIn, Naukri, referral…" /></label>
+        <label className="span-2">Link<input type="url" value={form.url || ''} onChange={set('url')} placeholder="https://…" /></label>
+        <label>Status
+          <select value={form.status} onChange={set('status')}>
+            {STATUSES.map((s) => <option key={s.key} value={s.key}>{s.label}</option>)}
+          </select>
+        </label>
+        <label>Applied on<input type="date" value={form.appliedAt} onChange={set('appliedAt')} /></label>
+        <label>Next step / interview date<input type="date" value={form.nextStepAt} onChange={set('nextStepAt')} /></label>
+        <span />
+        <label className="span-2">Notes<textarea rows={5} value={form.notes || ''} onChange={set('notes')} placeholder="Recruiter name, salary discussed, interview rounds, follow-ups…" /></label>
+        {!isNew && initial.timeline?.length > 0 && (
+          <div className="span-2 timeline">
+            {initial.timeline.map((t) => (
+              <span key={`${t.status}-${t.at}`}>{STATUSES.find((s) => s.key === t.status)?.label} · {formatDate(t.at)}</span>
+            ))}
+          </div>
+        )}
+      </form>
+    </Modal>
+  );
+}
+
+export default function TrackerPage() {
+  const { toast } = useToast();
+  const { reload } = useStats();
+  const [apps, setApps] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [editing, setEditing] = useState(null); // application object, or {} for new
+  const [dragOver, setDragOver] = useState(null);
+
+  const load = useCallback(async () => {
+    try {
+      setApps(await listApplications());
+    } catch (e) {
+      toast(e.message, { tone: 'bad' });
+    } finally {
+      setLoading(false);
+    }
+  }, [toast]);
+  useEffect(() => { load(); }, [load]);
+
+  const move = async (id, status) => {
+    const app = apps.find((a) => a.id === id);
+    if (!app || app.status === status) return;
+    setApps((list) => list.map((a) => (a.id === id ? { ...a, status, updatedAt: new Date().toISOString() } : a)));
+    try {
+      const saved = await updateApplication(id, { status });
+      setApps((list) => list.map((a) => (a.id === id ? { ...a, ...saved } : a)));
+      reload();
+    } catch (e) {
+      toast(e.message, { tone: 'bad' });
+      load();
+    }
+  };
+
+  const save = async (data) => {
+    try {
+      if (editing?.id) {
+        const saved = await updateApplication(editing.id, data);
+        setApps((list) => list.map((a) => (a.id === saved.id ? { ...a, ...saved } : a)));
+      } else {
+        const created = await createApplication(data);
+        setApps((list) => [created, ...list]);
+      }
+      setEditing(null);
+      reload();
+    } catch (e) {
+      toast(e.message, { tone: 'bad' });
+    }
+  };
+
+  const remove = async () => {
+    if (!window.confirm(`Delete "${editing.title}" from your tracker?`)) return;
+    try {
+      await deleteApplication(editing.id);
+      setApps((list) => list.filter((a) => a.id !== editing.id));
+      setEditing(null);
+      reload();
+    } catch (e) {
+      toast(e.message, { tone: 'bad' });
+    }
+  };
+
+  const byStatus = (s) => apps.filter((a) => a.status === s).sort((a, b) => new Date(b.updatedAt) - new Date(a.updatedAt));
+
+  return (
+    <div className="page">
+      <div className="page-head">
+        <div>
+          <h1>Application tracker</h1>
+          <p className="muted">Drag cards between columns. Save jobs from the Jobs page, or add ones you found elsewhere.</p>
+        </div>
+        <button className="btn btn-primary" onClick={() => setEditing({})}>
+          <Icon name="plus" size={15} /> Add job
+        </button>
+      </div>
+
+      {loading ? (
+        <div className="loading">Loading…</div>
+      ) : (
+        <div className="board">
+          {STATUSES.map((s) => {
+            const cards = byStatus(s.key);
+            return (
+              <section
+                key={s.key}
+                className={`column col-${s.key} ${dragOver === s.key ? 'drag-over' : ''}`}
+                onDragOver={(e) => { e.preventDefault(); setDragOver(s.key); }}
+                onDragLeave={(e) => !e.currentTarget.contains(e.relatedTarget) && setDragOver(null)}
+                onDrop={(e) => { e.preventDefault(); setDragOver(null); move(e.dataTransfer.getData('text/plain'), s.key); }}
+              >
+                <header className="column-head">
+                  <span className={`status-dot st-${s.key}`} />
+                  {s.label}
+                  <span className="column-count">{cards.length}</span>
+                </header>
+                <div className="column-body">
+                  {cards.map((a) => (
+                    <div
+                      key={a.id}
+                      className="kanban-card"
+                      draggable
+                      onDragStart={(e) => { e.dataTransfer.setData('text/plain', a.id); e.dataTransfer.effectAllowed = 'move'; }}
+                      onClick={() => setEditing(a)}
+                      role="button"
+                      tabIndex={0}
+                      onKeyDown={(e) => e.key === 'Enter' && setEditing(a)}
+                    >
+                      <div className="kanban-title">{a.title}</div>
+                      <div className="kanban-company">{a.company}</div>
+                      <div className="kanban-meta">
+                        {a.job?.score !== undefined && a.job?.score !== null && <span className="chip chip-match">{a.job.score}% match</span>}
+                        {a.market && <span className="chip">{MARKET_LABEL[a.market]}</span>}
+                        {!a.market && a.location && <span className="chip">{a.location}</span>}
+                      </div>
+                      {a.notes && <p className="kanban-notes">{a.notes}</p>}
+                      <div className="kanban-foot">
+                        <span>{a.source}</span>
+                        <span>
+                          {a.nextStepAt
+                            ? `Next: ${formatDate(a.nextStepAt)}`
+                            : a.appliedAt
+                              ? `Applied ${formatDate(a.appliedAt)}`
+                              : `Updated ${timeAgo(a.updatedAt)}`}
+                        </span>
+                      </div>
+                      {a.url && (
+                        <a className="kanban-link" href={a.url} target="_blank" rel="noopener" onClick={(e) => e.stopPropagation()}>
+                          Open posting <Icon name="external" size={12} />
+                        </a>
+                      )}
+                    </div>
+                  ))}
+                  {cards.length === 0 && <p className="column-empty">Drop here</p>}
+                </div>
+              </section>
+            );
+          })}
+        </div>
+      )}
+
+      {editing && <ApplicationForm initial={editing} onSave={save} onDelete={remove} onClose={() => setEditing(null)} />}
+    </div>
+  );
+}
