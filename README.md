@@ -77,7 +77,8 @@ clean-up.
 Every site and API with its endpoint, terms, interval, last run, errors and job counts, a **Fetch now** button per source, and the
 sources planned for phase 2.
 
-Phase 2 (job-alert email import, email digests, resume parsing, …) is planned in **[NEXT_PHASE.md](NEXT_PHASE.md)**.
+Phase 2 (job-alert email import, email digests, resume parsing, …) is planned in **[NEXT_PHASE.md](NEXT_PHASE.md)**. The current
+to-do list, with fixes and features in a suggested order, is **[pending.md](pending.md)**.
 
 ---
 
