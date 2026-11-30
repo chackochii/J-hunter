@@ -1,5 +1,12 @@
 import { useCallback, useEffect, useState } from 'react';
-import { createApplication, deleteApplication, listApplications, updateApplication } from '@/services/api/applicationsApi';
+import {
+  createApplication,
+  deleteApplication,
+  followUp,
+  listApplications,
+  listReminders,
+  updateApplication,
+} from '@/services/api/applicationsApi';
 import { MARKET_LABEL, STATUSES } from '@/constants/jobs';
 import { formatDate, timeAgo } from '@/utils/format';
 import { useToast } from '@/hooks/useToast';
@@ -8,7 +15,43 @@ import Icon from '@/components/Icon';
 import Modal from '@/components/Modal';
 
 const toInputDate = (v) => (v ? new Date(v).toISOString().slice(0, 10) : '');
-const EMPTY = { title: '', company: '', location: '', url: '', source: '', status: 'saved', notes: '', appliedAt: '', nextStepAt: '' };
+const EMPTY = { title: '', company: '', location: '', url: '', source: '', status: 'saved', notes: '', appliedAt: '', nextStepAt: '', followUpAt: '' };
+const isDue = (date) => Boolean(date) && new Date(date) <= new Date();
+
+/** Follow-ups and next steps that are due, with one-click actions. */
+function Reminders({ items, onAction, onOpen }) {
+  if (!items.length) return null;
+  return (
+    <section className="reminders" aria-label="Reminders">
+      <h2>Due now <span className="column-count">{items.length}</span></h2>
+      {items.map((r) => (
+        <div key={`${r.id}-${r.kind}`} className="reminder">
+          <Icon name={r.kind === 'follow_up' ? 'bell' : 'clock'} size={16} />
+          <div className="reminder-text">
+            <strong>{r.kind === 'follow_up' ? 'Follow up' : 'Next step'}:</strong>{' '}
+            <button className="link-btn" onClick={() => onOpen(r.id)}>{r.title}</button> · {r.company}
+            <span className="muted small">
+              {' '}· {r.kind === 'follow_up' ? `applied ${timeAgo(r.appliedAt)}, no news since` : `due ${formatDate(r.dueAt)}`}
+            </span>
+          </div>
+          <div className="reminder-actions">
+            {r.kind === 'follow_up' ? (
+              <>
+                <button className="btn btn-sm" onClick={() => onAction(r, 'done')} title="You followed up: remind again in a week">
+                  <Icon name="check" size={13} /> Followed up
+                </button>
+                <button className="btn btn-ghost btn-sm" onClick={() => onAction(r, 'snooze')}>In 2 days</button>
+                <button className="btn btn-ghost btn-sm" onClick={() => onAction(r, 'stop')}>Stop reminding</button>
+              </>
+            ) : (
+              <button className="btn btn-sm" onClick={() => onOpen(r.id)}>Update card</button>
+            )}
+          </div>
+        </div>
+      ))}
+    </section>
+  );
+}
 
 function ApplicationForm({ initial, onSave, onDelete, onClose }) {
   const [form, setForm] = useState(() => ({
@@ -16,6 +59,7 @@ function ApplicationForm({ initial, onSave, onDelete, onClose }) {
     ...initial,
     appliedAt: toInputDate(initial?.appliedAt),
     nextStepAt: toInputDate(initial?.nextStepAt),
+    followUpAt: toInputDate(initial?.followUpAt),
   }));
   const [saving, setSaving] = useState(false);
   const set = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.value }));
@@ -29,6 +73,7 @@ function ApplicationForm({ initial, onSave, onDelete, onClose }) {
         ...form,
         appliedAt: form.appliedAt || null,
         nextStepAt: form.nextStepAt || null,
+        followUpAt: form.followUpAt || null,
         url: form.url || null,
       });
     } finally {
@@ -71,7 +116,11 @@ function ApplicationForm({ initial, onSave, onDelete, onClose }) {
         </label>
         <label>Applied on<input type="date" value={form.appliedAt} onChange={set('appliedAt')} /></label>
         <label>Next step / interview date<input type="date" value={form.nextStepAt} onChange={set('nextStepAt')} /></label>
-        <span />
+        {form.status === 'applied' ? (
+          <label title="Set automatically a week after applying. Clear it to stop reminders for this card.">
+            Remind me to follow up on<input type="date" value={form.followUpAt} onChange={set('followUpAt')} />
+          </label>
+        ) : <span />}
         <label className="span-2">Notes<textarea rows={5} value={form.notes || ''} onChange={set('notes')} placeholder="Recruiter name, salary discussed, interview rounds, follow-ups…" /></label>
         {!isNew && initial.timeline?.length > 0 && (
           <div className="span-2 timeline">
@@ -89,20 +138,38 @@ export default function TrackerPage() {
   const { toast } = useToast();
   const { reload } = useStats();
   const [apps, setApps] = useState([]);
+  const [reminders, setReminders] = useState([]);
   const [loading, setLoading] = useState(true);
   const [editing, setEditing] = useState(null); // application object, or {} for new
   const [dragOver, setDragOver] = useState(null);
 
+  const loadReminders = useCallback(() => listReminders().then(setReminders).catch(() => {}), []);
   const load = useCallback(async () => {
     try {
       setApps(await listApplications());
+      await loadReminders();
     } catch (e) {
       toast(e.message, { tone: 'bad' });
     } finally {
       setLoading(false);
     }
-  }, [toast]);
+  }, [toast, loadReminders]);
   useEffect(() => { load(); }, [load]);
+
+  const onReminder = async (r, action) => {
+    try {
+      const saved = await followUp(r.id, action, action === 'snooze' ? 2 : undefined);
+      setApps((list) => list.map((a) => (a.id === saved.id ? { ...a, ...saved } : a)));
+      toast(
+        action === 'done' ? `Noted. You'll be reminded again in a week.` : action === 'snooze' ? 'Reminder moved to 2 days from now' : 'No more follow-up reminders for this card',
+        { tone: 'good' },
+      );
+      await loadReminders();
+      reload();
+    } catch (e) {
+      toast(e.message, { tone: 'bad' });
+    }
+  };
 
   const move = async (id, status) => {
     const app = apps.find((a) => a.id === id);
@@ -111,6 +178,7 @@ export default function TrackerPage() {
     try {
       const saved = await updateApplication(id, { status });
       setApps((list) => list.map((a) => (a.id === id ? { ...a, ...saved } : a)));
+      loadReminders();
       reload();
     } catch (e) {
       toast(e.message, { tone: 'bad' });
@@ -128,6 +196,7 @@ export default function TrackerPage() {
         setApps((list) => [created, ...list]);
       }
       setEditing(null);
+      loadReminders();
       reload();
     } catch (e) {
       toast(e.message, { tone: 'bad' });
@@ -140,6 +209,7 @@ export default function TrackerPage() {
       await deleteApplication(editing.id);
       setApps((list) => list.filter((a) => a.id !== editing.id));
       setEditing(null);
+      loadReminders();
       reload();
     } catch (e) {
       toast(e.message, { tone: 'bad' });
@@ -159,6 +229,8 @@ export default function TrackerPage() {
           <Icon name="plus" size={15} /> Add job
         </button>
       </div>
+
+      <Reminders items={reminders} onAction={onReminder} onOpen={(id) => setEditing(apps.find((a) => a.id === id) || null)} />
 
       {loading ? (
         <div className="loading">Loading…</div>
@@ -194,6 +266,10 @@ export default function TrackerPage() {
                       <div className="kanban-title">{a.title}</div>
                       <div className="kanban-company">{a.company}</div>
                       <div className="kanban-meta">
+                        {a.status === 'applied' && isDue(a.followUpAt) && <span className="chip chip-due">Follow up due</span>}
+                        {a.status !== 'rejected' && a.nextStepAt && isDue(new Date(a.nextStepAt).setHours(0, 0, 0, 0)) && (
+                          <span className="chip chip-due">Next step due</span>
+                        )}
                         {a.job?.score !== undefined && a.job?.score !== null && <span className="chip chip-match">{a.job.score}% match</span>}
                         {a.market && <span className="chip">{MARKET_LABEL[a.market]}</span>}
                         {!a.market && a.location && <span className="chip">{a.location}</span>}

@@ -22,6 +22,8 @@ export default (sequelize, DataTypes) => {
       notes: { type: DataTypes.TEXT },
       appliedAt: { type: DataTypes.DATE },
       nextStepAt: { type: DataTypes.DATE },
+      // When to remind you to follow up (set when a card moves to "applied"; null = no reminder).
+      followUpAt: { type: DataTypes.DATE },
       // [{ status, at }]
       timeline: { type: DataTypes.JSONB, allowNull: false, defaultValue: [] },
     },

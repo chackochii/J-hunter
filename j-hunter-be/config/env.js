@@ -33,6 +33,18 @@ function trustSystemCertificates() {
 }
 const systemCa = trustSystemCertificates();
 
+// Approximate exchange rates to INR, used to convert listed salaries to INR lakhs per year (LPA) for
+// the salary filter. Override any of them with SALARY_FX_INR, e.g. "USD=88,EUR=100".
+const DEFAULT_FX_INR = { USD: 88, EUR: 100, GBP: 117, CAD: 63, AUD: 57, SGD: 68, AED: 24, CHF: 110, PLN: 24 };
+function parseFx(text = '') {
+  const fx = { ...DEFAULT_FX_INR };
+  for (const pair of text.split(',')) {
+    const [cur, rate] = pair.split('=').map((s) => s.trim());
+    if (/^[A-Za-z]{3}$/.test(cur || '') && Number(rate) > 0) fx[cur.toUpperCase()] = Number(rate);
+  }
+  return fx;
+}
+
 export const config = {
   env: env.NODE_ENV || 'development',
   port: int(env.PORT, 5000),
@@ -72,6 +84,13 @@ export const config = {
     joobleKey: env.JOOBLE_API_KEY || '',
     rapidApiKey: env.RAPIDAPI_KEY || '',
   },
+
+  reminders: {
+    // Tracker: remind you to follow up this many days after applying (and again after each follow-up).
+    followUpDays: Math.min(Math.max(int(env.FOLLOW_UP_DAYS, 7), 1), 60),
+  },
+
+  salaryFxInr: parseFx(env.SALARY_FX_INR),
 
   jsearch: {
     // RapidAPI free tier is ~200 requests/month; this source runs once a day.

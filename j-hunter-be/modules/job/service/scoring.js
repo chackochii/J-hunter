@@ -5,8 +5,14 @@
  *   Role/title   20  preferred title + a core skill in the title
  *   Experience   20  "X–Y years" parsed from the description, else seniority words in the title
  *   Freshness    10  how recently it was posted
- *   + city bonus (5) for office jobs in a preferred city, − penalties for "avoid" keywords
+ *   Bonus        +5  office job in a preferred city
+ *   Penalty      −5  "avoid" keywords: −5 in the title, −2 in the description only (−5 at most in total)
  */
+
+const BONUS_MAX = 5;
+const PENALTY_MAX = 5;
+const AVOID_IN_TITLE = 5;
+const AVOID_IN_BODY = 2;
 
 // Known spellings for common skills. Anything not listed is matched literally.
 const ALIASES = {
@@ -101,7 +107,7 @@ function freshness(postedAt, firstSeenAt) {
   return { pts: 0, why: 'Older than a month' };
 }
 
-/** Build a scorer for a profile. Returns `(job) => ({ score, details })`. */
+/** Build a scorer for a profile. Returns `(job) => ({ score, exp, details })`. */
 export function buildScorer(profile) {
   const years = Number(profile.yearsExperience) || 0;
   const skills = (profile.skills || []).filter((s) => s?.name).map(compileSkill);
@@ -180,21 +186,21 @@ export function buildScorer(profile) {
     // --- bonus & penalties ---
     let bonus = 0;
     if (job.market === 'india_office' && cityRxs.some((rx) => rx.test(job.location || ''))) {
-      bonus = 5;
+      bonus = BONUS_MAX;
       reasons.push('In a preferred city');
     }
     let penalty = 0;
     const avoided = [];
     for (const { k, rx } of avoidRxs) {
       if (rx.test(title)) {
-        penalty += 30;
+        penalty += AVOID_IN_TITLE;
         avoided.push(k);
       } else if (rx.test(body)) {
-        penalty += 5;
+        penalty += AVOID_IN_BODY;
         avoided.push(k);
       }
     }
-    penalty = Math.min(penalty, 45);
+    penalty = Math.min(penalty, PENALTY_MAX);
     if (avoided.length) reasons.push(`Mentions ${avoided.join(', ')}`);
 
     if (matched.length) reasons.unshift(`Matches ${matched.slice(0, 5).join(', ')}${matched.length > 5 ? ` +${matched.length - 5}` : ''}`);
@@ -202,6 +208,8 @@ export function buildScorer(profile) {
     const total = Math.max(0, Math.min(100, Math.round(skillScore + role + expPts + fresh.pts + bonus - penalty)));
     return {
       score: total,
+      // The parsed experience range ({ min, max } in years, or null), stored for the experience filter.
+      exp,
       details: {
         matched,
         missingCore,

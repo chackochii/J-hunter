@@ -318,6 +318,45 @@ main { min-height: calc(100vh - 58px); }
 .range-row { display: flex; flex-direction: column; gap: 8px; margin: 8px 0; }
 .range-row input { accent-color: var(--accent); max-width: 420px; }
 .sticky-save { position: sticky; bottom: 0; display: flex; justify-content: flex-end; align-items: center; gap: 14px; padding: 12px 0; background: linear-gradient(transparent, var(--bg) 35%); }
+.card h3 { font-size: 13px; margin: 0 0 6px; }
+.hidden-summary { margin: 14px 0 0; }
+
+/* ------------------------------------------------------------------ hide menu ("Not interested because…") */
+.hide-wrap { position: relative; display: flex; flex-direction: column; }
+.hide-menu { top: calc(100% + 6px); width: 300px; z-index: 30; }
+.hide-menu.align-right { right: 0; }
+.hide-menu.align-left { left: 0; right: auto; }
+.hide-menu h3 { margin: 0 0 10px; font-size: 14px; }
+.reason-btns { display: flex; flex-direction: column; gap: 4px; margin-bottom: 10px; }
+.reason-btn {
+  display: flex; justify-content: space-between; align-items: center; text-align: left; padding: 7px 10px;
+  border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface); color: var(--text); cursor: pointer; font: inherit;
+}
+.reason-btn:hover { background: var(--surface-2); }
+.reason-btn.active { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+.hide-rule { display: flex; gap: 8px; align-items: flex-start; font-size: 13px; margin: 0 0 12px; line-height: 1.6; }
+.hide-rule input[type='checkbox'] { margin-top: 4px; accent-color: var(--accent); }
+.hide-word { width: 120px; height: 26px; padding: 0 6px; font-size: 13px; }
+.hide-foot { margin: 10px 0 0; }
+
+/* ------------------------------------------------------------------ banners, reminders */
+.banner { display: flex; gap: 10px; align-items: flex-start; padding: 11px 14px; border-radius: var(--radius); margin-bottom: 8px; line-height: 1.55; }
+.banner .icon { flex: none; margin-top: 3px; }
+.banner-bad { background: var(--bad-soft); color: var(--bad); }
+.banner-bad div { color: var(--text); }
+.banner-warn { background: var(--warn-soft); }
+.banner-ok { display: flex; align-items: center; gap: 6px; margin: 0 0 8px; }
+.reminders { background: var(--surface); border: 1px solid var(--border); border-left: 4px solid var(--fair); border-radius: var(--radius); padding: 12px 16px; margin-bottom: 16px; box-shadow: var(--shadow); }
+.reminders h2 { font-size: 15px; margin: 0 0 8px; display: flex; align-items: center; gap: 8px; }
+.reminder { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-top: 1px solid var(--border); flex-wrap: wrap; }
+.reminder:first-of-type { border-top: 0; }
+.reminder > .icon { color: var(--fair); flex: none; }
+.reminder-text { flex: 1; min-width: 240px; }
+.reminder-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+.chip-due { background: var(--warn-soft); color: var(--fair); border-color: transparent; font-weight: 600; }
+.nav-due { background: var(--warn-soft); color: var(--fair); margin-left: 4px; }
+.popover-reminders { display: flex; align-items: center; gap: 8px; margin-top: 12px; padding: 10px 12px; border-radius: var(--radius-sm); background: var(--warn-soft); font-size: 13px; }
+.popover-reminders span { flex: 1; }
 
 /* ------------------------------------------------------------------ toasts */
 .toasts { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); z-index: 60; display: flex; flex-direction: column; gap: 8px; align-items: center; }

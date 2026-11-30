@@ -1,8 +1,10 @@
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
 import Icon from '@/components/Icon';
 import ScoreRing from '@/components/ScoreRing';
-import { STATUS_LABEL, WORK_MODE_LABEL } from '@/constants/jobs';
-import { eligibilityBadge, formatSalary, timeAgo } from '@/utils/format';
+import HideButton from '@/features/jobs/HideMenu';
+import { HIDE_REASON_LABEL, STATUS_LABEL, WORK_MODE_LABEL } from '@/constants/jobs';
+import { eligibilityBadge, formatLpa, formatSalary, timeAgo } from '@/utils/format';
 
 export function Logo({ src, name, size = 40 }) {
   const [failed, setFailed] = useState(false);
@@ -36,8 +38,20 @@ export function SourceLinks({ sources = [] }) {
   );
 }
 
-export default function JobCard({ job, onOpen, onTrack, onHide }) {
+/** Salary badge, with the INR-per-year conversion as a tooltip (or as the text when only that is known). */
+export function SalaryBadge({ job }) {
   const salary = formatSalary(job);
+  const lpa = formatLpa(job);
+  if (!salary && !lpa) return null;
+  const isLpaAlready = /LPA$/.test(salary);
+  return (
+    <span className="badge badge-salary" title={lpa && !isLpaAlready ? `${lpa} (converted, approximate)` : undefined}>
+      {salary || lpa}
+    </span>
+  );
+}
+
+export default function JobCard({ job, onOpen, onTrack, onHide, onUnhide }) {
   const elig = eligibilityBadge(job);
   const matched = job.scoreDetails?.matched || [];
   const reasons = (job.scoreDetails?.reasons || []).filter((r) => !r.startsWith('Matches'));
@@ -66,8 +80,9 @@ export default function JobCard({ job, onOpen, onTrack, onHide }) {
           {job.isNew && <span className="badge badge-new">New</span>}
           {status && <span className={`badge badge-status st-${status}`}>{STATUS_LABEL[status]}</span>}
           <span className={`badge mode-${job.workMode}`}>{WORK_MODE_LABEL[job.workMode]}</span>
+          {job.hidden && <span className="badge badge-muted">Hidden · {HIDE_REASON_LABEL[job.hiddenReason] || 'no reason'}</span>}
           {elig && <span className={`badge badge-${elig.tone}`}>{elig.text}</span>}
-          {salary && <span className="badge badge-salary">{salary}</span>}
+          <SalaryBadge job={job} />
           {job.employmentType && <span className="badge badge-plain">{job.employmentType}</span>}
           <span className="badge badge-plain" title={job.postedAt ? `Posted ${new Date(job.postedAt).toLocaleString()}` : 'First seen'}>
             <Icon name="clock" size={12} /> {timeAgo(job.postedAt || job.firstSeenAt)}
@@ -97,9 +112,17 @@ export default function JobCard({ job, onOpen, onTrack, onHide }) {
         <button className="btn btn-sm" onClick={() => onTrack(job, 'applied')} disabled={status && status !== 'saved'} title="Mark as applied">
           <Icon name="check" size={14} /> Applied
         </button>
-        <button className="btn btn-ghost btn-sm" onClick={() => onHide(job)} title="Hide this job">
-          <Icon name="eyeOff" size={14} /> Hide
-        </button>
+        {!job.hidden && <HideButton job={job} onHide={onHide} />}
+        {job.hidden && job.hiddenReason !== 'rule' && (
+          <button className="btn btn-ghost btn-sm" onClick={() => onUnhide(job)} title="Show this job again">
+            <Icon name="eye" size={14} /> Unhide
+          </button>
+        )}
+        {job.hidden && job.hiddenReason === 'rule' && (
+          <Link className="btn btn-ghost btn-sm" to="/profile#hide-lists" title="Hidden by a company or title word in your hide lists">
+            <Icon name="eye" size={14} /> Edit lists
+          </Link>
+        )}
       </div>
     </article>
   );

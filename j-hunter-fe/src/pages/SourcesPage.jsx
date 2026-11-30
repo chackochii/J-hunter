@@ -85,6 +85,46 @@ function SourceCard({ s, running, onFetch }) {
   );
 }
 
+/** Status of the LinkedIn / Naukri / Indeed / Glassdoor crawler service, when the crawlers are switched on. */
+function ScraperBanner({ scraper }) {
+  if (!scraper?.enabled) return null;
+  if (!scraper.running) {
+    return (
+      <div className="banner banner-bad" role="status">
+        <Icon name="x" size={16} />
+        <div>
+          <strong>The scraper service isn't running</strong>, so LinkedIn, Naukri, Indeed and Glassdoor can't be fetched.
+          Start it in a terminal from the <code>J-hunter</code> folder with <code>.\scraper-service\start.cmd</code> (or{' '}
+          <code>start-all.cmd</code> for everything), keep that window open, then press <strong>Refresh</strong>.
+        </div>
+      </div>
+    );
+  }
+  const paused = Object.entries(scraper.paused || {});
+  if (paused.length) {
+    return (
+      <div className="banner banner-warn" role="status">
+        <Icon name="clock" size={16} />
+        <div>
+          {paused.map(([site, until], i) => (
+            <span key={site}>
+              {i > 0 && '; '}
+              <strong>{scraper.labels?.[site] || site}</strong> is paused until{' '}
+              {new Date(until).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+            </span>
+          ))}
+          . {paused.length === 1 ? 'It' : 'They'} blocked a request, so the crawler waits instead of retrying. The other sites keep working.
+        </div>
+      </div>
+    );
+  }
+  return (
+    <p className="muted small banner-ok">
+      <Icon name="check" size={14} /> Scraper service running{scraper.jobspy ? ` (JobSpy ${scraper.jobspy})` : ''}.
+    </p>
+  );
+}
+
 export default function SourcesPage() {
   const { stats, dataVersion, triggerRefresh } = useStats();
   const [data, setData] = useState(null);
@@ -115,6 +155,7 @@ export default function SourcesPage() {
 
       {data && (
         <>
+          <ScraperBanner scraper={data.scraper} />
           <h2 className="section-title">Connected ({data.active.filter((s) => s.enabled).length} of {data.active.length})</h2>
           <div className="source-grid">
             {data.active.map((s) => (

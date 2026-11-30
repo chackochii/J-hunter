@@ -13,6 +13,7 @@ Guardrails (these sites have no public jobs API, and their terms forbid scraping
   - binds to 127.0.0.1 by default, so only this computer can call it
 """
 
+import json
 import logging
 import os
 import random
@@ -26,7 +27,7 @@ from typing import Literal
 from fastapi import FastAPI, HTTPException, Query
 from jobspy import scrape_jobs
 
-from .certs import ca_bundle_path
+from .certs import CACHE_DIR, ca_bundle_path
 from .normalize import SITE_LABEL, normalize_rows
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
@@ -101,7 +102,30 @@ def _tidy_warnings(warnings: list[str]) -> list[str]:
 
 
 _site_locks = {site: threading.Lock() for site in SITES}
-_paused_until: dict[str, datetime] = {}
+
+# Paused sites are kept in a file so that restarting the service doesn't lift a pause early.
+PAUSE_FILE = CACHE_DIR / "paused.json"
+
+
+def _load_paused() -> dict[str, datetime]:
+    try:
+        data = json.loads(PAUSE_FILE.read_text(encoding="utf-8"))
+        return {site: datetime.fromisoformat(until) for site, until in data.items() if site in SITES}
+    except (OSError, ValueError, AttributeError):
+        return {}
+
+
+def _save_paused() -> None:
+    now = _now()
+    try:
+        CACHE_DIR.mkdir(exist_ok=True)
+        live = {site: until.isoformat() for site, until in _paused_until.items() if until > now}
+        PAUSE_FILE.write_text(json.dumps(live), encoding="utf-8")
+    except OSError as err:
+        log.warning("Could not save the paused sites to %s: %s", PAUSE_FILE, err)
+
+
+_paused_until: dict[str, datetime] = _load_paused()
 
 app = FastAPI(
     title="J-Hunter scraper service",
@@ -180,6 +204,7 @@ def jobs(
         error = str(error).replace(" (blocked: use a proxy)", " (blocked)")
         if BLOCKED_RX.search(error):
             _paused_until[site] = _now() + COOLDOWN
+            _save_paused()
             log.warning("%s blocked a request; paused for %s", label, COOLDOWN)
         if not found:
             log.warning("%s q=%r remote=%s failed in %ss: %s", label, q, remote, seconds, error)

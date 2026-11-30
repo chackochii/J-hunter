@@ -1,6 +1,7 @@
 import { Sequelize } from 'sequelize';
 import pg from 'pg';
 import { config } from './env.js';
+import { runMigrations } from './migrate.js';
 
 const { db } = config;
 
@@ -43,15 +44,23 @@ async function ensureDatabaseExists() {
 }
 
 /**
- * Connects, registers every model (models/index.js) and creates missing tables.
- * Throws on failure; server.js and scripts/refresh.js decide how to report it.
+ * Connects, registers every model (models/index.js), applies pending migrations (migrations/) and
+ * creates missing tables. Throws on failure; server.js and scripts/refresh.js decide how to report it.
  */
 export async function connectDB() {
   await ensureDatabaseExists();
   await sequelize.authenticate();
   await import('../models/index.js');
-  // `sync()` creates missing tables. Schema changes later should go through migrations (see NEXT_PHASE.md).
+  // Migrations change existing tables first; then sync() creates any table that is still missing
+  // (a new database gets every table in its latest shape). See config/migrate.js.
+  const ran = await runMigrations(sequelize);
   await sequelize.sync();
+  if (ran.length) console.log(`[db] applied migrations: ${ran.map((m) => m.name).join(', ')}`);
+  if (ran.some((m) => m.rescore)) {
+    const { rescoreAll } = await import('../modules/job/service/jobService.js');
+    const { getProfile } = await import('../modules/profile/service/profileService.js');
+    console.log(`[db] re-scored ${await rescoreAll(await getProfile())} jobs for the new columns`);
+  }
   const where = db.url ? 'DATABASE_URL' : `${db.host}:${db.port}/${db.name}`;
   console.log(`✅ PostgreSQL connected (${where})`);
 }

@@ -38,13 +38,14 @@ forbid scraping.** J-Hunter only runs logged-out searches (no account or cookies
 and pauses a site when it blocks a request. Use at your own risk, and don't republish the data.
 
 Each site runs at most every **12 h**. Each run does 3 keyword searches from your profile (rotating every 12 h) and
-1 remote-only search, all in India, for jobs from the last 72 h, with 20 results each.
+1 remote-only search, all in India, for jobs from the last 72 h, with 20 results each. LinkedIn skips the remote-only search
+(it was blocked every run in testing).
 
 Tested on **27 Nov 2026** (one full run, before de-duplication):
 
 | # | Source | What the crawler reads | Buckets | Test run (fetched → kept) | Notes |
 |---|---|---|---|---|---|
-| 14 | **LinkedIn Jobs** | `linkedin.com/jobs-guest/jobs/api/seeMoreJobPostings` (public, logged-out search) + `/jobs/view/<id>` for the description | India office, Remote India | 50 → 50 | LinkedIn throttles logged-out traffic fast. Most jobs came without a description, and the 3rd search was blocked, so LinkedIn was paused for an hour. Since then the job-page delay is 3–6 s and searches are 20–30 s apart. |
+| 14 | **LinkedIn Jobs** | `linkedin.com/jobs-guest/jobs/api/seeMoreJobPostings` (public, logged-out search) + `/jobs/view/<id>` for the description | India office, Remote India | 50 → 50 | LinkedIn throttles logged-out traffic fast. Most jobs came without a description, and the 3rd search was blocked, so LinkedIn was paused for an hour. Since then the job-page delay is 3–6 s and searches are 20–30 s apart: on 27 Nov the 3 keyword searches got through (1 job page blocked per search) but the remote search was blocked, so LinkedIn now skips it. |
 | 15 | **Naukri.com** | `naukri.com/jobapi/v3/search` (the API behind its own search page) | India office, Remote India | 80 → 80 | Includes experience ranges ("2-5 Yrs"), skills and work-from-office / hybrid / remote. Sorted by relevance (see scraper-service/README.md). |
 | 16 | **Indeed India** | Indeed job search for India (the API its mobile app uses) | India office, Remote India | 60 → 58 | Often has salaries in INR. |
 | 17 | **Glassdoor India** | `glassdoor.co.in` job search | India office, Remote India | 61 → 59 | Many jobs are also on Indeed and are merged into one card. |

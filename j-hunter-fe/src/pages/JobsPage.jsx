@@ -23,6 +23,9 @@ function useFilters() {
     mode: params.get('mode') || '',
     eligible: params.get('eligible') !== '0',
     new: params.get('new') === '1',
+    exp: params.get('exp') || '',
+    sal: params.get('sal') || '',
+    hidden: params.get('hidden') === '1',
     sort: params.get('sort') || 'score',
     job: params.get('job') || '',
   };
@@ -51,7 +54,7 @@ function useFilters() {
 
 export default function JobsPage() {
   const [f, update, key] = useFilters();
-  const { stats, dataVersion, markSeen, reload } = useStats();
+  const { stats, dataVersion, markSeen, reload, bump } = useStats();
   const { toast } = useToast();
   const [sources, setSources] = useState([]);
   const [data, setData] = useState({ items: [], total: 0, counts: {}, page: 1, pages: 1 });
@@ -87,6 +90,9 @@ export default function JobsPage() {
       // Only affects the remote_global bucket (others are always India-eligible), so tab counts stay consistent.
       indiaEligibleOnly: f.eligible ? 1 : '',
       newOnly: f.new ? 1 : '',
+      experience: f.exp,
+      minSalaryLpa: f.sal,
+      onlyHidden: f.hidden ? 1 : '',
       sort: f.sort,
       page,
       limit: PAGE_SIZE,
@@ -137,16 +143,33 @@ export default function JobsPage() {
     }
   };
 
-  const onHide = async (job) => {
+  /** opts: { reason, blockCompany?, hideTitleWord? } from the "Not interested because…" menu. */
+  const onHide = async (job, opts = {}) => {
     try {
-      await setJobHidden(job.id, true);
-      setData((d) => ({ ...d, items: d.items.filter((j) => j.id !== job.id), total: d.total - 1 }));
-      toast(`Hidden "${job.title}"`, {
+      const res = await setJobHidden(job.id, { hidden: true, ...opts });
+      const added = res.added || {};
+      const addedRule = Boolean(added.company || added.titleWord);
+      if (res.alsoHidden > 0) {
+        bump(); // other jobs were hidden too: reload the list
+        reload();
+      } else {
+        setData((d) => ({ ...d, items: d.items.filter((j) => j.id !== job.id), total: d.total - 1 }));
+      }
+      const more = added.company ? `every job from ${added.company}` : `every job with "${added.titleWord}" in the title`;
+      const msg = addedRule
+        ? `Hidden "${job.title}" and ${more}${res.alsoHidden ? ` (${res.alsoHidden} more now)` : ''}`
+        : `Hidden "${job.title}"`;
+      toast(msg, {
         action: {
           label: 'Undo',
           onClick: async () => {
-            await setJobHidden(job.id, false);
-            setData((d) => ({ ...d, items: [job, ...d.items], total: d.total + 1 }));
+            await setJobHidden(job.id, { hidden: false, ...(addedRule ? { undoRules: added } : {}) });
+            if (addedRule) {
+              bump();
+              reload();
+            } else {
+              setData((d) => ({ ...d, items: [job, ...d.items], total: d.total + 1 }));
+            }
           },
         },
       });
@@ -155,9 +178,20 @@ export default function JobsPage() {
     }
   };
 
+  const onUnhide = async (job) => {
+    try {
+      await setJobHidden(job.id, { hidden: false });
+      setData((d) => ({ ...d, items: d.items.filter((j) => j.id !== job.id), total: d.total - 1 }));
+      toast(`"${job.title}" is back in the list`, { tone: 'good' });
+      reload();
+    } catch (e) {
+      toast(e.message, { tone: 'bad' });
+    }
+  };
+
   const closeDrawer = useCallback(() => setOpenId(null), [setOpenId]);
   const market = MARKETS.find((m) => m.key === f.market) || MARKETS[0];
-  const hasFilters = f.q || f.min || f.posted || f.source || f.mode || f.new;
+  const hasFilters = f.q || f.min || f.posted || f.source || f.mode || f.new || f.exp || f.sal || f.hidden;
 
   return (
     <div className="page">
@@ -196,6 +230,22 @@ export default function JobsPage() {
           <option value="14">Last 14 days</option>
           <option value="30">Last 30 days</option>
         </select>
+        <select value={f.exp} onChange={(e) => update({ exp: e.target.value })} aria-label="Experience"
+          title="Compares the years a job asks for with the years in your profile (one year either side)">
+          <option value="">Any experience</option>
+          <option value="fits">Fits my experience</option>
+          <option value="fits_stated">Fits (states years)</option>
+        </select>
+        <select value={f.sal} onChange={(e) => update({ sal: e.target.value })} aria-label="Minimum salary"
+          title="Salary converted to INR lakhs per year. Jobs that don't list a salary are left out.">
+          <option value="">Any salary</option>
+          <option value="5">₹5+ LPA (listed)</option>
+          <option value="8">₹8+ LPA (listed)</option>
+          <option value="12">₹12+ LPA (listed)</option>
+          <option value="18">₹18+ LPA (listed)</option>
+          <option value="25">₹25+ LPA (listed)</option>
+          <option value="40">₹40+ LPA (listed)</option>
+        </select>
         <select value={f.source} onChange={(e) => update({ source: e.target.value })} aria-label="Source">
           <option value="">All sources</option>
           {sources.filter((s) => s.markets.includes(f.market)).map((s) => <option key={s.key} value={s.key}>{s.name}</option>)}
@@ -222,8 +272,12 @@ export default function JobsPage() {
           <input type="checkbox" checked={f.new} onChange={(e) => update({ new: e.target.checked })} />
           New only
         </label>
+        <label className="toggle" title="Show the jobs you hid, and the ones your hide lists hid">
+          <input type="checkbox" checked={f.hidden} onChange={(e) => update({ hidden: e.target.checked })} />
+          Hidden
+        </label>
         {hasFilters && (
-          <button className="link-btn" onClick={() => { setSearch(''); update({ q: '', min: '', posted: '', source: '', mode: '', new: false }); }}>
+          <button className="link-btn" onClick={() => { setSearch(''); update({ q: '', min: '', posted: '', source: '', mode: '', new: false, exp: '', sal: '', hidden: false }); }}>
             Clear
           </button>
         )}
@@ -231,7 +285,7 @@ export default function JobsPage() {
 
       <div className="list-meta">
         <span>
-          <strong>{data.total}</strong> {data.total === 1 ? 'job' : 'jobs'} in {market.label}
+          <strong>{data.total}</strong> {f.hidden ? 'hidden' : ''} {data.total === 1 ? 'job' : 'jobs'} in {market.label}
           {loading && <span className="muted"> · loading…</span>}
         </span>
         {stats?.newSinceVisit > 0 && (
@@ -246,7 +300,7 @@ export default function JobsPage() {
 
       <div className="job-list">
         {data.items.map((job) => (
-          <JobCard key={job.id} job={job} onOpen={(j) => setOpenId(j.id)} onTrack={onTrack} onHide={onHide} />
+          <JobCard key={job.id} job={job} onOpen={(j) => setOpenId(j.id)} onTrack={onTrack} onHide={onHide} onUnhide={onUnhide} />
         ))}
       </div>
 

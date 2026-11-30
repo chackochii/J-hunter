@@ -3,11 +3,12 @@
 import db from '../../../models/index.js';
 import { config } from '../../../config/env.js';
 import { SOURCES, PLANNED_SOURCES } from '../connectors/index.js';
+import { scraperStatus } from '../connectors/scraper.js';
 
 const { sequelize, SourceState } = db;
 
 export async function listSources() {
-  const [states, counts] = await Promise.all([
+  const [states, counts, scraper] = await Promise.all([
     SourceState.findAll({ raw: true }),
     sequelize.query(
       `SELECT s->>'key' AS key, COUNT(DISTINCT j.id)::int AS count
@@ -16,6 +17,7 @@ export async function listSources() {
         GROUP BY 1`,
       { type: 'SELECT' },
     ),
+    scraperStatus(),
   ]);
   const stateBy = Object.fromEntries(states.map((s) => [s.key, s]));
   const countBy = Object.fromEntries(counts.map((c) => [c.key, c.count]));
@@ -44,5 +46,7 @@ export async function listSources() {
     })),
     planned: PLANNED_SOURCES,
     schedule: { cron: config.refresh.cron, timezone: config.refresh.timezone },
+    // LinkedIn / Naukri / Indeed / Glassdoor crawler service: running? any site paused?
+    scraper,
   };
 }

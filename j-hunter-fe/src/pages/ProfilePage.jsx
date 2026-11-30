@@ -1,5 +1,8 @@
 import { useEffect, useState } from 'react';
+import { Link, useLocation } from 'react-router-dom';
 import { getProfile, saveProfile } from '@/services/api/profileApi';
+import { getHiddenSummary } from '@/services/api/jobsApi';
+import { HIDE_REASON_LABEL } from '@/constants/jobs';
 import { useToast } from '@/hooks/useToast';
 import { useStats } from '@/hooks/useStats';
 import TagInput from '@/components/TagInput';
@@ -47,10 +50,19 @@ export default function ProfilePage() {
   const [p, setP] = useState(null);
   const [saving, setSaving] = useState(false);
   const [dirty, setDirty] = useState(false);
+  const [hidden, setHidden] = useState(null);
+  const { hash } = useLocation();
 
   useEffect(() => {
     getProfile().then(setP).catch((e) => toast(e.message, { tone: 'bad' }));
+    getHiddenSummary().then(setHidden).catch(() => {});
   }, [toast]);
+
+  // Links such as /profile#hide-lists scroll to that section once the form is shown.
+  const loaded = Boolean(p);
+  useEffect(() => {
+    if (loaded && hash) document.getElementById(hash.slice(1))?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }, [loaded, hash]);
 
   const set = (k, v) => {
     setP((x) => ({ ...x, [k]: v }));
@@ -65,6 +77,7 @@ export default function ProfilePage() {
       setP(res.profile);
       setDirty(false);
       toast(`Profile saved. Re-scored ${res.rescored} jobs.`, { tone: 'good' });
+      getHiddenSummary().then(setHidden).catch(() => {});
       bump();
       reload();
     } catch (err) {
@@ -116,7 +129,7 @@ export default function ProfilePage() {
         <section className="card two-col">
           <div>
             <h2>Avoid keywords</h2>
-            <p className="muted small">−30 if it's in the title, −5 if it's only in the description.</p>
+            <p className="muted small">−5 if it's in the title, −2 if it's only in the description (−5 at most).</p>
             <TagInput value={p.avoidKeywords} onChange={(v) => set('avoidKeywords', v)} />
           </div>
           <div>
@@ -124,6 +137,35 @@ export default function ProfilePage() {
             <p className="muted small">+5 for work-from-office jobs in these cities.</p>
             <TagInput value={p.preferredCities} onChange={(v) => set('preferredCities', v)} placeholder="Bengaluru, Hyderabad, Pune…" />
           </div>
+        </section>
+
+        <section className="card" id="hide-lists">
+          <h2>Hide lists</h2>
+          <p className="muted small">
+            Jobs that match are hidden automatically, now and after every refresh. They don't change any score. Remove an
+            entry and those jobs come back. You can also add to these lists when you hide a job ("Wrong tech stack" or
+            "Company").
+          </p>
+          <div className="two-col">
+            <div>
+              <h3>Companies</h3>
+              <TagInput value={p.blockedCompanies || []} onChange={(v) => set('blockedCompanies', v)} placeholder="Company name…" />
+            </div>
+            <div>
+              <h3>Words in the job title</h3>
+              <TagInput value={p.hiddenTitleWords || []} onChange={(v) => set('hiddenTitleWords', v)} placeholder="React Native, .NET, PHP…" />
+            </div>
+          </div>
+          {hidden && Object.keys(hidden).length > 0 && (
+            <p className="muted small hidden-summary">
+              Hidden now:{' '}
+              {Object.entries(hidden)
+                .sort((a, b) => b[1] - a[1])
+                .map(([k, n]) => `${n} ${HIDE_REASON_LABEL[k]?.toLowerCase() || k}`)
+                .join(' · ')}{' '}
+              · <Link to="/?hidden=1">Review hidden jobs</Link>
+            </p>
+          )}
         </section>
 
         <section className="card">

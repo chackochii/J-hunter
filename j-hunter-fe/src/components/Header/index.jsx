@@ -24,6 +24,15 @@ function AlertsMenu({ stats, onClose }) {
         <button className="btn btn-sm" onClick={() => { navigate('/?new=1'); onClose(); }}>All new</button>
         <button className="btn btn-ghost btn-sm" onClick={async () => { await markSeen(); onClose(); }}>Mark all seen</button>
       </div>
+      {stats.reminders > 0 && (
+        <div className="popover-reminders">
+          <Icon name="clock" size={15} />
+          <span>
+            <strong>{stats.reminders}</strong> tracker {stats.reminders === 1 ? 'reminder is' : 'reminders are'} due
+          </span>
+          <button className="btn btn-sm" onClick={() => { navigate('/tracker'); onClose(); }}>Open tracker</button>
+        </div>
+      )}
       <div className="popover-foot">
         {perm === 'granted' && <span className="muted small">Desktop notifications are on.</span>}
         {perm === 'default' && (
@@ -51,6 +60,7 @@ export default function Header() {
 
   const r = stats?.refresh;
   const lastRun = stats?.lastRun;
+  const bellCount = (stats?.newHighMatch || 0) + (stats?.reminders || 0);
 
   return (
     <header className="topbar">
@@ -65,6 +75,11 @@ export default function Header() {
             Tracker
             {stats?.applications && Object.values(stats.applications).reduce((a, b) => a + b, 0) > 0 && (
               <span className="nav-count">{Object.values(stats.applications).reduce((a, b) => a + b, 0)}</span>
+            )}
+            {stats?.reminders > 0 && (
+              <span className="nav-count nav-due" title={`${stats.reminders} follow-up or next-step reminder(s) due`}>
+                {stats.reminders} due
+              </span>
             )}
           </NavLink>
           <NavLink to="/sources">Sources</NavLink>
@@ -91,7 +106,7 @@ export default function Header() {
           <div className="alerts" ref={ref}>
             <button className="icon-btn" onClick={() => setOpen((o) => !o)} aria-label="Alerts" aria-expanded={open}>
               <Icon name="bell" size={18} />
-              {stats?.newHighMatch > 0 && <span className="bell-count">{stats.newHighMatch > 99 ? '99+' : stats.newHighMatch}</span>}
+              {bellCount > 0 && <span className="bell-count">{bellCount > 99 ? '99+' : bellCount}</span>}
             </button>
             {open && stats && <AlertsMenu stats={stats} onClose={() => setOpen(false)} />}
           </div>

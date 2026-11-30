@@ -20,8 +20,11 @@ const SITES = [
     label: 'LinkedIn',
     website: 'https://www.linkedin.com/jobs',
     reads: 'linkedin.com/jobs-guest/jobs/api/seeMoreJobPostings (public logged-out search) + job pages',
-    // LinkedIn throttles logged-out traffic quickly, so it gets longer pauses between searches.
+    // LinkedIn throttles logged-out traffic quickly, so it gets longer pauses between searches, and no
+    // separate remote-only search: in testing that 4th search was blocked every run, which paused
+    // LinkedIn for an hour. Remote LinkedIn jobs still come in through the keyword searches.
     pauseMs: [20_000, 30_000],
+    remoteSearch: false,
     terms:
       "Unofficial crawler. LinkedIn's User Agreement prohibits scraping. Logged-out public search only (your account is never used), low volume, personal use only. Links open on linkedin.com.",
   },
@@ -111,7 +114,7 @@ function crawler(site) {
       const { url, maxQueries, resultsPerQuery, hoursOld } = config.scraper;
       const searches = [
         ...rotate(keywords, maxQueries).map((kw) => ({ q: asSearchTerm(kw), remote: false })),
-        { q: asSearchTerm(keywords[0] || 'Full Stack'), remote: true },
+        ...(site.remoteSearch === false ? [] : [{ q: asSearchTerm(keywords[0] || 'Full Stack'), remote: true }]),
       ];
 
       const jobs = [];
@@ -153,3 +156,19 @@ function crawler(site) {
 }
 
 export const [linkedin, naukri, indeed, glassdoor] = SITES.map(crawler);
+
+/**
+ * The scraper service's status for the Sources page: { enabled: false } when the crawlers are switched
+ * off, otherwise { enabled, url, running, paused: { site: isoTime }, labels, error? }.
+ */
+export async function scraperStatus() {
+  const { enabled, url } = config.scraper;
+  if (!enabled || !url) return { enabled: false };
+  const labels = Object.fromEntries(SITES.map((s) => [s.key, s.label]));
+  try {
+    const health = await getJson(`${url}/health`, { timeout: 2_000, retries: 0 });
+    return { enabled: true, url, running: true, jobspy: health.jobspy, paused: health.paused || {}, labels };
+  } catch (err) {
+    return { enabled: true, url, running: false, paused: {}, labels, error: explain(err, url).message };
+  }
+}

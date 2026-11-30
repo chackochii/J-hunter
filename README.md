@@ -53,29 +53,44 @@ Every job is scored against your profile, and the card says why ("Matches React,
 | Role / title | 20 | A preferred title + a core skill in the title = 20; preferred title only = 14; generic "engineer/developer" = 8 |
 | Experience | 20 | Parses "3+ years", "2–5 yrs", "minimum 4 years". At or below your years = 20, +1 yr = 16, +2 = 9, more = 0. With no years given, uses title words (Senior / Lead / Staff / Junior / Intern) |
 | Freshness | 10 | ≤3 days 10 · ≤7 days 7 · ≤14 days 4 · ≤30 days 2 |
-| Bonus / penalty | +5 / −45 max | Preferred city (office jobs) / avoid-keywords (−30 in the title, −5 in the description) |
+| Bonus / penalty | +5 / −5 max | Preferred city (office jobs) / avoid-keywords (−5 in the title, −2 in the description only) |
 
 ### 5. Editable profile
-Skills (core or not), years of experience, preferred titles, search keywords, avoid-keywords, preferred cities and the alert
-threshold. Saving the profile re-scores every job.
+Skills (core or not), years of experience, preferred titles, search keywords, avoid-keywords, preferred cities, hide lists and
+the alert threshold. Saving the profile re-scores every job.
 
 ### 6. Search and filters
 Free-text search, minimum score, posted within N days, source, on-site/hybrid, "open to India only", "new since last visit", and
-sorting by score, date or newest. Filters and the open job live in the URL, so any view can be bookmarked or shared.
+sorting by score, date or newest. Also:
+- **Experience:** "Fits my experience" compares the years a job asks for ("2–5 yrs") with your years, one year either side.
+- **Salary:** "₹8+ LPA" and similar. Listed salaries are converted to INR lakhs per year (approximate exchange rates, hourly
+  and monthly pay annualised); jobs that don't list a salary are left out.
 
-### 7. Application tracker (Kanban)
+Filters and the open job live in the URL, so any view can be bookmarked or shared.
+
+### 7. Hide with a reason ("not interested because…")
+**Hide** asks why: too senior, wrong tech stack, location, company, or something else. "Wrong tech stack" can also hide every
+job with a word in the title (it suggests one, e.g. *React Native* or *.NET*), and "Company" every job from that company, now
+and after every refresh. Those **hide lists** are on the Profile page. They hide jobs without touching any score, and
+removing an entry brings the jobs back. Hiding has **Undo**, and the **Hidden** filter shows what's hidden and why.
+
+### 8. Application tracker (Kanban) with reminders
 Saved → Applied → Interview → Offer / Rejected, with drag-and-drop, notes, applied and next-step dates, and a status timeline.
 Add jobs you found elsewhere (for example on LinkedIn or Naukri) by hand. A card keeps a snapshot of the job, so it survives job
 clean-up.
+- **Follow-up reminders:** a week after you apply (`FOLLOW_UP_DAYS`) with no change, the card shows *Follow up due*. Mark it
+  *Followed up* (reminds again in a week), snooze it 2 days, or stop reminders for that card.
+- **Next steps:** a next-step or interview date that is today or past shows up too.
+- Due reminders are listed at the top of the Tracker, counted on the Tracker tab, and included in the bell.
 
-### 8. Auto-refresh and alerts
+### 9. Auto-refresh and alerts
 - A background cron refreshes every 6 hours by default, plus once on start-up. The **Refresh** button and the CLI run one on demand.
 - Live progress in the header ("Refreshing… 6/13").
-- "New" badges since your last visit, a bell counter for strong matches, and optional desktop notifications.
+- "New" badges since your last visit, a bell counter for strong matches and due reminders, and optional desktop notifications.
 
-### 9. Sources page
+### 10. Sources page
 Every site and API with its endpoint, terms, interval, last run, errors and job counts, a **Fetch now** button per source, and the
-sources planned for phase 2.
+sources planned for phase 2. When the crawlers are on, a banner says if the scraper service isn't running or a site is paused.
 
 Phase 2 (job-alert email import, email digests, resume parsing, …) is planned in **[NEXT_PHASE.md](NEXT_PHASE.md)**. The current
 to-do list, with fixes and features in a suggested order, is **[pending.md](pending.md)**.
@@ -84,7 +99,12 @@ to-do list, with fixes and features in a suggested order, is **[pending.md](pend
 
 ## Quick start
 
-**Needs:** Node.js 20+ and PostgreSQL 13+.
+**Needs:** Node.js 20+ (22.19+ or 24.5+ on a network that inspects HTTPS, such as a work laptop; see Troubleshooting) and
+PostgreSQL 13+.
+
+**Once set up, start everything with one command** from this folder: `.\start-all.cmd` (macOS/Linux: `./start-all.sh`). It
+starts the database container if you use one, the crawler (when `ENABLE_SCRAPERS=true`), the backend and the frontend, in that
+order, skips anything already running, and opens the app.
 
 ```bash
 # 1. Backend
@@ -109,8 +129,10 @@ Open **http://localhost:5173**. The first refresh starts a few seconds after the
 a few minutes with the crawlers, which pause between searches on purpose.
 
 **No local PostgreSQL?** Run `docker compose up -d db` from this folder, then in `j-hunter-be/.env` set
-`DB_PORT=5433 DB_USER=jhunter DB_PASSWORD=jhunter DB_NAME=jhunter`. Or use a hosted database (Neon / Supabase): set
-`DATABASE_URL=postgres://…` and `DB_SSL=true`.
+`DB_PORT=5433 DB_USER=jhunter DB_PASSWORD=jhunter DB_NAME=jhunter`. If port 5433 is taken, choose another with
+`JHUNTER_DB_PORT` (see the comments in `docker-compose.yml`). Or use a hosted database (Neon / Supabase): set
+`DATABASE_URL=postgres://…` and `DB_SSL=true`. `start-all` starts a container called `jhunter-db`; set `JHUNTER_DB_CONTAINER`
+if yours has another name (for the compose one, `j-hunter-db-1`).
 
 ### Scripts
 
@@ -121,10 +143,15 @@ a few minutes with the crawlers, which pause between searches on purpose.
 | j-hunter-be | `npm run refresh` | One-off refresh from the terminal (respects source intervals), prints a table |
 | j-hunter-be | `npm run refresh -- --force` | Fetch every source now, ignoring intervals |
 | j-hunter-be | `npm run refresh -- himalayas lever` | Refresh only the named sources |
+| j-hunter-be | `npm test` | Unit tests: scoring, salary conversion, classification, de-duplication, keyword rotation |
+| j-hunter-be | `npm run backup` | Save your profile, tracker cards and hidden jobs to `j-hunter-be/backups/jhunter-<date>.json` |
+| j-hunter-be | `npm run restore -- backups/<file>.json` | Put a backup back (jobs come back with the next refresh) |
 | j-hunter-fe | `npm run dev` | Vite dev server |
 | j-hunter-fe | `npm run build` / `npm run preview` | Production build into `dist/` / serve that build locally |
 | j-hunter-fe | `npm run lint` | ESLint |
+| J-hunter (root) | `.\start-all.cmd` · macOS/Linux `./start-all.sh` | Start everything (database container, crawler, backend, frontend) |
 | J-hunter (root) | `.\scraper-service\start.cmd` · macOS/Linux `./scraper-service/start.sh` | Crawler service on http://127.0.0.1:5100 (see below) |
+| scraper-service | `.venv\Scripts\python -m unittest` (macOS/Linux `.venv/bin/python`) | Crawler unit tests |
 
 ### Deploying
 
@@ -192,7 +219,10 @@ Uvicorn running on http://127.0.0.1:5100
 
 ### Every day
 
-Start the parts in this order, each in its own terminal:
+The easy way: `.\start-all.cmd` from the `J-hunter` folder (macOS/Linux: `./start-all.sh`) starts everything in the right order.
+If your database is in Docker, open Docker Desktop first.
+
+By hand, start the parts in this order, each in its own terminal:
 
 ```powershell
 # 0. PostgreSQL must be running (the Windows service, or Docker Desktop if your database is in Docker)
@@ -205,7 +235,8 @@ cd j-hunter-fe;  npm run dev            # 3. frontend → open http://localhost:
 
 Each site is crawled **at most every 12 hours**. Each run does 3 searches built from your profile's search keywords (they
 rotate, so all of them get searched over time) and 1 remote-only search, all in India, for jobs posted in the last 72 hours,
-with 20 results each. The settings are the `SCRAPER_*` variables in [Configuration](#backend-j-hunter-beenv).
+with 20 results each. LinkedIn skips the remote-only search, because LinkedIn blocked it every time in testing. The settings
+are the `SCRAPER_*` variables in [Configuration](#backend-j-hunter-beenv).
 
 - **Only some sites:** `SCRAPER_SITES=naukri,indeed` (any of `linkedin,naukri,indeed,glassdoor`).
 - **Switch it off:** `ENABLE_SCRAPERS=false`, then restart the backend.
@@ -218,7 +249,7 @@ with 20 results each. The settings are the `SCRAPER_*` variables in [Configurati
 | *The scraper service isn't running at http://127.0.0.1:5100* on a crawler card | Start the crawler (above), then press **Refresh** |
 | `'python' is not recognized` when starting | Install Python 3.11+ and tick "Add python.exe to PATH", then open a new terminal |
 | `[Errno 10048]` / address already in use | Port 5100 is taken. Start on another port, `$env:SCRAPER_PORT=5101; .\scraper-service\start.cmd` (Command Prompt: `set SCRAPER_PORT=5101`), and set `SCRAPER_SERVICE_URL=http://127.0.0.1:5101` |
-| A site shows *paused* or HTTP 429 | The site blocked a request, so the crawler waits 60 minutes and tries again on the next run. Don't press *Fetch now* repeatedly |
+| A site shows *paused* or HTTP 429 | The site blocked a request, so the crawler waits 60 minutes and tries again on the next run (the Sources page shows until when; restarting the crawler doesn't lift it). Don't press *Fetch now* repeatedly |
 | LinkedIn jobs without a description | LinkedIn throttles logged-out visitors. The job still has its title, company and link |
 | `CERTIFICATE_VERIFY_FAILED` in the crawler window | Usually handled automatically on company networks. See "Company networks" in [scraper-service/README.md](scraper-service/README.md) |
 | A site suddenly returns nothing or errors every time | The site changed. Update JobSpy: `scraper-service\.venv\Scripts\python -m pip install -U python-jobspy`, then restart the crawler |
@@ -242,6 +273,8 @@ More detail (API, guardrails, the fixes on top of JobSpy) is in **[scraper-servi
 | `REFRESH_ON_START` | true | Refresh when the server boots (sources fetched recently are skipped) |
 | `JOB_MAX_AGE_DAYS` | 45 | Ignore older aggregator-board postings |
 | `JOB_STALE_DAYS` | 10 | Remove jobs a source has stopped listing |
+| `FOLLOW_UP_DAYS` | 7 | Tracker: remind you to follow up this many days after applying |
+| `SALARY_FX_INR` | USD=88, EUR=100, GBP=117… | Approximate exchange rates for the salary filter, e.g. `USD=86,EUR=98` (only the ones you list change) |
 | `ADZUNA_APP_ID` / `ADZUNA_APP_KEY` | – | Enables Adzuna India |
 | `JOOBLE_API_KEY` | – | Enables Jooble India |
 | `RAPIDAPI_KEY` / `JSEARCH_MAX_QUERIES` | – / 3 | Enables JSearch (Google for Jobs: LinkedIn, Indeed, Naukri…) |
@@ -275,18 +308,25 @@ normalizeJob ─ sanitise HTML → keep developer roles only → classify() into
         ▼
 de-duplicate (fingerprint) → score (job/service/scoring.js) → upsert into PostgreSQL (bulkCreate … ON CONFLICT)
         ▼
-remove stale jobs → re-score all (freshness changes daily) → record the run (fetch_runs, source_states)
+remove stale jobs → re-score all (freshness changes daily; also fills the experience and LPA columns and applies the
+hide lists) → record the run (fetch_runs, source_states)
 ```
 
-### Database (PostgreSQL, tables created by Sequelize on start-up)
+### Database (PostgreSQL)
+
+At start-up the backend first applies any new **migrations** (`j-hunter-be/migrations/NNN-name.js`, recorded in the
+`schema_migrations` table), then lets Sequelize create any table that is still missing. A new database gets every table in
+its latest shape; an existing one is changed by the migrations. To change the schema, add the column to the model **and** add a
+migration (see `config/migrate.js`).
 
 | Table | Purpose |
 |---|---|
-| `jobs` | One row per de-duplicated job: bucket, work mode, India eligibility, salary, description (sanitised HTML + text), score + reasons, `sources` (JSONB list of where it was seen) |
-| `applications` | Tracker cards (status, notes, dates, timeline), with a snapshot of the job |
-| `profile` | Your skills, keywords, titles, cities, alert threshold, last-visit time |
+| `jobs` | One row per de-duplicated job: bucket, work mode, India eligibility, salary (+ `salary_min_lpa`/`salary_max_lpa`), `exp_min`/`exp_max`, description (sanitised HTML + text), score + reasons, `sources` (JSONB list of where it was seen), `hidden` + `hidden_reason` |
+| `applications` | Tracker cards (status, notes, dates, `follow_up_at`, timeline), with a snapshot of the job |
+| `profile` | Your skills, keywords, titles, cities, hide lists (`blocked_companies`, `hidden_title_words`), alert threshold, last-visit time |
 | `source_states` | Last status / counts / error per source |
 | `fetch_runs` | History of refresh runs |
+| `schema_migrations` | Which migrations have run |
 
 ### REST API
 
@@ -295,15 +335,18 @@ failure.
 
 | Method & path | Description |
 |---|---|
-| `GET /api/jobs` | List. Query: `market`, `q`, `minScore`, `workMode`, `source`, `indiaEligibleOnly`, `postedWithinDays`, `newOnly`, `sort=score\|date\|new`, `page`, `limit`. Meta: `total`, `page`, `pageSize`, `pages`, `counts` (per bucket), `lastVisitAt` |
+| `GET /api/jobs` | List. Query: `market`, `q`, `minScore`, `workMode`, `source`, `indiaEligibleOnly`, `postedWithinDays`, `newOnly`, `experience=fits\|fits_stated`, `minSalaryLpa`, `onlyHidden`, `sort=score\|date\|new`, `page`, `limit`. Meta: `total`, `page`, `pageSize`, `pages`, `counts` (per bucket), `lastVisitAt` |
 | `GET /api/jobs/:id` | Full job including description |
-| `PATCH /api/jobs/:id` | `{ hidden }` |
+| `PATCH /api/jobs/:id` | Hide: `{ hidden: true, reason, blockCompany?, hideTitleWord? }`. Unhide: `{ hidden: false, undoRules? }`. Returns what was added to the hide lists and how many other jobs it hid |
+| `GET /api/jobs/hidden-summary` | Hidden jobs per reason |
 | `POST /api/jobs/:id/track` | `{ status }`: create or move its tracker card |
-| `GET/POST /api/applications`, `PATCH/DELETE /api/applications/:id` | Tracker CRUD |
-| `GET /api/sources` | Sources, terms, status, counts, planned sources |
+| `GET/POST /api/applications`, `PATCH/DELETE /api/applications/:id` | Tracker CRUD (`followUpAt` can be set or cleared) |
+| `GET /api/applications/reminders` | Due follow-ups and next steps |
+| `POST /api/applications/:id/follow-up` | `{ action: 'done' \| 'snooze' \| 'stop', days? }` |
+| `GET /api/sources` | Sources, terms, status, counts, planned sources, and the scraper service's status (`scraper`) |
 | `POST /api/refresh` | `{ sources?: [...], force?: bool }`: starts a background refresh (202, or 409 if one is running) |
 | `GET /api/refresh/status` | Progress of the running refresh |
-| `GET /api/stats` | Bucket counts, new-since-visit, alerts, recent runs |
+| `GET /api/stats` | Bucket counts, new-since-visit, alerts, due reminders, recent runs |
 | `GET/PUT /api/profile`, `POST /api/profile/seen` | Profile (PUT re-scores all jobs); mark everything as seen |
 | `GET /health` | 200 when the database answers, 503 otherwise |
 
@@ -313,21 +356,25 @@ failure.
 
 ```
 J-hunter/
-├─ README.md · SOURCES.md · NEXT_PHASE.md · docker-compose.yml
+├─ README.md · SOURCES.md · NEXT_PHASE.md · pending.md · docker-compose.yml
+├─ start-all.cmd · start-all.sh      start everything in the right order
 │
 ├─ j-hunter-be/                      Express API (ES modules) — see j-hunter-be/README.md
 │  ├─ server.js · app.js             boot + graceful shutdown · middleware, /health, /api routes, errors
-│  ├─ config/                        env.js, db.js (Sequelize, auto-creates the DB), companies.js, defaultProfile.js
+│  ├─ config/                        env.js, db.js (Sequelize, auto-creates the DB), migrate.js, companies.js, defaultProfile.js
+│  ├─ migrations/                    NNN-name.js schema changes, run once at start-up
 │  ├─ models/index.js                central model registry + associations
 │  ├─ modules/<name>/                controller/ · model/ · service/  (one folder per domain)
 │  │    job · application · profile · source (+ connectors/) · refresh · stats
 │  ├─ routes/                        one router per module, mounted in routes/index.js
 │  ├─ middleware/errorHandler.js     turns service and DB errors into { success:false, message }
 │  ├─ utils/                         apiResponse, asyncHandler, httpError, logger, http, text, async
-│  └─ scripts/refresh.js             CLI refresh
+│  ├─ scripts/                       refresh.js (CLI refresh) · backup.js · restore.js
+│  └─ test/                          node:test unit tests (npm test)
 │
 ├─ scraper-service/                  Python FastAPI + JobSpy crawler — see scraper-service/README.md
 │  ├─ app/main.py · normalize.py     /health, /jobs (guardrails) · JobSpy row → J-Hunter raw job
+│  ├─ tests/                         unittest tests for normalize.py
 │  └─ start.cmd · start.sh           create .venv on first run, start on 127.0.0.1:5100
 │
 └─ j-hunter-fe/                      React + Vite — see j-hunter-fe/README.md
@@ -335,7 +382,7 @@ J-hunter/
       ├─ main.jsx · app.jsx          entry · providers + router
       ├─ routes/ · layouts/          route table · app shell (header + page)
       ├─ pages/                      Jobs · Tracker · Sources · Profile · NotFound
-      ├─ features/jobs/              JobCard, JobDrawer
+      ├─ features/jobs/              JobCard, JobDrawer, HideMenu ("not interested because…")
       ├─ components/                 Header, Icon, Modal, ScoreRing, TagInput
       ├─ providers/ · hooks/         StatsProvider, ToastProvider · useStats, useToast
       ├─ services/api/               axios client + one module per resource
@@ -358,3 +405,6 @@ J-hunter/
   certificate (a PEM file).
 - **`CERTIFICATE_VERIFY_FAILED`** in the scraper-service window: see "Company networks" in scraper-service/README.md.
 - **"Refresh" doesn't fetch anything**: sources fetched within their interval are skipped. Use **Sources → Fetch now** to force one.
+- **A job you expect is missing**: check the **Hidden** filter on the Jobs page. Your hide lists (Profile page) may match it.
+- **The backend stops at start-up with a migration error**: the message names the file in `j-hunter-be/migrations/`. Nothing
+  is half-applied (each migration runs in a transaction). Fix the cause (often database permissions) and start again.

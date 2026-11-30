@@ -48,7 +48,8 @@ For each site, the backend (`j-hunter-be/modules/source/connectors/scraper.js`) 
 
 - **3 searches** built from your profile's *search keywords* ("MERN" becomes "MERN developer"). The 3
   keywords rotate every 12 hours, so all of your keywords get searched over time.
-- **1 remote-only search** for your first keyword.
+- **1 remote-only search** for your first keyword. LinkedIn skips it: in testing, LinkedIn blocked that 4th search every run,
+  which paused it for an hour. Remote LinkedIn jobs still come in through the keyword searches.
 - In **India**, for jobs posted in the **last 72 hours**, **20 results** per search, with a 5–10 second
   pause between searches (20–30 seconds for LinkedIn).
 
@@ -96,7 +97,8 @@ url, postedAt, via`. Errors:
   score on the title only.
 - **Back off, don't fight:** when a site answers 403 / 429 / 999 or shows a captcha, it is **paused for 60
   minutes** (`SCRAPER_COOLDOWN_MINUTES`) and the backend waits for its next scheduled run. There are no
-  proxies, no captcha solving and no retries.
+  proxies, no captcha solving and no retries. Pauses are saved in `.cache/paused.json`, so restarting the
+  service doesn't lift one early. The J-Hunter Sources page shows which site is paused and until when.
 
 ## Two fixes on top of JobSpy
 
@@ -138,6 +140,13 @@ scraper-service/
 ├─ app/main.py        FastAPI app: /health, /jobs, guardrails, the two JobSpy fixes
 ├─ app/normalize.py   JobSpy row → J-Hunter raw job (location, remote/hybrid, salary, experience, text fixes)
 ├─ app/certs.py       CA bundle (certifi + OS trust store)
+├─ tests/             unit tests for normalize.py
 ├─ requirements.txt
 └─ start.cmd · start.sh
+```
+
+## Tests
+
+```bash
+.venv\Scripts\python -m unittest      # in the scraper-service folder; macOS/Linux: .venv/bin/python -m unittest
 ```

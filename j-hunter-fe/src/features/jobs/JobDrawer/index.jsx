@@ -2,9 +2,10 @@ import { useEffect, useState } from 'react';
 import { getJob } from '@/services/api/jobsApi';
 import Icon from '@/components/Icon';
 import ScoreRing from '@/components/ScoreRing';
-import { Logo, SourceLinks } from '@/features/jobs/JobCard';
-import { MARKET_LABEL, STATUS_LABEL, WORK_MODE_LABEL } from '@/constants/jobs';
-import { eligibilityBadge, formatDate, formatSalary } from '@/utils/format';
+import { Logo, SalaryBadge, SourceLinks } from '@/features/jobs/JobCard';
+import HideButton from '@/features/jobs/HideMenu';
+import { HIDE_REASON_LABEL, MARKET_LABEL, STATUS_LABEL, WORK_MODE_LABEL } from '@/constants/jobs';
+import { eligibilityBadge, formatDate } from '@/utils/format';
 
 const PARTS = [
   ['skills', 'Skills', 50],
@@ -32,7 +33,6 @@ export default function JobDrawer({ jobId, onClose, onTrack, onHide }) {
 
   const d = job?.scoreDetails || {};
   const elig = job && eligibilityBadge(job);
-  const salary = job && formatSalary(job);
   const status = job?.application?.status;
 
   const track = async (s) => {
@@ -59,7 +59,8 @@ export default function JobDrawer({ jobId, onClose, onTrack, onHide }) {
                   <span className="badge badge-plain">{MARKET_LABEL[job.market]}</span>
                   <span className={`badge mode-${job.workMode}`}>{WORK_MODE_LABEL[job.workMode]}</span>
                   {elig && <span className={`badge badge-${elig.tone}`}>{elig.text}</span>}
-                  {salary && <span className="badge badge-salary">{salary}</span>}
+                  <SalaryBadge job={job} />
+                  {job.hidden && <span className="badge badge-muted">Hidden · {HIDE_REASON_LABEL[job.hiddenReason] || 'no reason'}</span>}
                   {job.employmentType && <span className="badge badge-plain">{job.employmentType}</span>}
                   {status && <span className={`badge badge-status st-${status}`}>{STATUS_LABEL[status]}</span>}
                 </div>
@@ -76,9 +77,15 @@ export default function JobDrawer({ jobId, onClose, onTrack, onHide }) {
               <button className="btn" onClick={() => track('applied')} disabled={status && status !== 'saved'}>
                 <Icon name="check" size={15} /> Mark applied
               </button>
-              <button className="btn btn-ghost" onClick={() => { onHide(job); onClose(); }}>
-                <Icon name="eyeOff" size={15} /> Hide
-              </button>
+              {!job.hidden && (
+                <HideButton
+                  job={job}
+                  className="btn btn-ghost"
+                  iconSize={15}
+                  align="left"
+                  onHide={(j, opts) => { onHide(j, opts); onClose(); }}
+                />
+              )}
             </div>
 
             <section className="match-box">

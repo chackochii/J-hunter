@@ -3,8 +3,9 @@
 import { apiClient, cleanParams, unwrap, unwrapList } from './client';
 
 /**
- * params: { market, q, minScore, workMode, source, indiaEligibleOnly, postedWithinDays,
- *           newOnly, sort: 'score' | 'date' | 'new', page, limit }
+ * params: { market, q, minScore, workMode, source, indiaEligibleOnly, postedWithinDays, newOnly,
+ *           experience: 'fits' | 'fits_stated', minSalaryLpa, onlyHidden,
+ *           sort: 'score' | 'date' | 'new', page, limit }
  * → { items, total, page, pageSize, pages, counts, lastVisitAt }
  */
 export async function listJobs(params = {}) {
@@ -16,8 +17,18 @@ export async function getJob(id) {
   return unwrap(await apiClient.get(`/jobs/${id}`));
 }
 
-export async function setJobHidden(id, hidden) {
-  return unwrap(await apiClient.patch(`/jobs/${id}`, { hidden }));
+/**
+ * Hide: { hidden: true, reason, blockCompany?, hideTitleWord? }
+ * Unhide / undo: { hidden: false, undoRules?: { company, titleWord } }
+ * → { id, hidden, hiddenReason, added: { company?, titleWord? }, alsoHidden, unhidden }
+ */
+export async function setJobHidden(id, body) {
+  return unwrap(await apiClient.patch(`/jobs/${id}`, body));
+}
+
+/** Hidden jobs per reason: { too_senior, wrong_stack, location, company, other, rule } */
+export async function getHiddenSummary() {
+  return unwrap(await apiClient.get('/jobs/hidden-summary'));
 }
 
 /** Creates the job's tracker card, or moves it to `status`. Returns the card. */

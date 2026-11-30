@@ -12,6 +12,9 @@ export default (sequelize, DataTypes) => {
       searchKeywords: { type: DataTypes.JSONB, allowNull: false, defaultValue: [] },
       avoidKeywords: { type: DataTypes.JSONB, allowNull: false, defaultValue: [] },
       preferredCities: { type: DataTypes.JSONB, allowNull: false, defaultValue: [] },
+      // Jobs from these companies, or with these words in the title, are hidden automatically.
+      blockedCompanies: { type: DataTypes.JSONB, allowNull: false, defaultValue: [] },
+      hiddenTitleWords: { type: DataTypes.JSONB, allowNull: false, defaultValue: [] },
       alertMinScore: { type: DataTypes.INTEGER, allowNull: false, defaultValue: 60 },
       lastVisitAt: { type: DataTypes.DATE, allowNull: false, defaultValue: DataTypes.NOW },
     },

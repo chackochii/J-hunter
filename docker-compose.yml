@@ -2,6 +2,9 @@
 #   docker compose up -d db
 # then in j-hunter-be/.env set:
 #   DB_HOST=localhost  DB_PORT=5433  DB_USER=jhunter  DB_PASSWORD=jhunter  DB_NAME=jhunter
+# If port 5433 is already taken on your computer, pick another one, e.g.:
+#   JHUNTER_DB_PORT=5438 docker compose up -d db        (PowerShell: $env:JHUNTER_DB_PORT=5438; docker compose up -d db)
+# and use that port as DB_PORT.
 services:
   db:
     image: postgres:17-alpine
@@ -11,7 +14,8 @@ services:
       POSTGRES_PASSWORD: jhunter
       POSTGRES_DB: jhunter
     ports:
-      - "5433:5432" # 5433 on the host so it doesn't clash with a local PostgreSQL on 5432
+      # Only this computer can connect. 5433 by default so it doesn't clash with a local PostgreSQL on 5432.
+      - "127.0.0.1:${JHUNTER_DB_PORT:-5433}:5432"
     volumes:
       - jhunter-pg:/var/lib/postgresql/data
 

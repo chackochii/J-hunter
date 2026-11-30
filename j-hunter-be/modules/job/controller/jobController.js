@@ -1,6 +1,6 @@
 import asyncHandler from '../../../utils/asyncHandler.js';
 import { successResponse } from '../../../utils/apiResponse.js';
-import { getJob, listJobs, setJobHidden, trackJob } from '../service/jobService.js';
+import { getJob, hiddenSummary, listJobs, setJobHidden, trackJob } from '../service/jobService.js';
 
 // GET /api/jobs → { data: [...jobs], total, page, pageSize, pages, counts, lastVisitAt }
 export const getAll = asyncHandler(async (req, res) => {
@@ -12,9 +12,14 @@ export const getOne = asyncHandler(async (req, res) => {
   successResponse(res, { data: await getJob(req.params.id) });
 });
 
-// PATCH /api/jobs/:id  { hidden: true|false }
+// GET /api/jobs/hidden-summary → { too_senior: 3, wrong_stack: 5, rule: 12, … }
+export const getHiddenSummary = asyncHandler(async (req, res) => {
+  successResponse(res, { data: await hiddenSummary() });
+});
+
+// PATCH /api/jobs/:id  { hidden, reason?, blockCompany?, hideTitleWord?, undoRules? }
 export const update = asyncHandler(async (req, res) => {
-  successResponse(res, { data: await setJobHidden(req.params.id, req.body?.hidden) });
+  successResponse(res, { data: await setJobHidden(req.params.id, req.body || {}) });
 });
 
 // POST /api/jobs/:id/track  { status } → creates or moves the job's tracker card

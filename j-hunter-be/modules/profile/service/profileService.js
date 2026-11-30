@@ -30,7 +30,7 @@ export function sanitizeProfileInput(body = {}) {
       .filter((s) => s.name && !seen.has(s.name.toLowerCase()) && seen.add(s.name.toLowerCase()))
       .slice(0, 80);
   }
-  for (const k of ['preferredTitles', 'searchKeywords', 'avoidKeywords', 'preferredCities']) {
+  for (const k of ['preferredTitles', 'searchKeywords', 'avoidKeywords', 'preferredCities', 'blockedCompanies', 'hiddenTitleWords']) {
     const v = strList(body[k], k === 'searchKeywords' ? 10 : 60);
     if (v) out[k] = v;
   }

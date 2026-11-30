@@ -1,5 +1,7 @@
 export const MARKETS = ['remote_india', 'remote_global', 'india_office'];
 export const WORK_MODES = ['remote', 'hybrid', 'onsite'];
+// "Not interested because…" (Hide on a job card). 'rule' = hidden by the profile's hide lists.
+export const HIDE_REASONS = ['too_senior', 'wrong_stack', 'location', 'company', 'other'];
 
 /** One job posting, de-duplicated across sources by `fingerprint`. */
 export default (sequelize, DataTypes) => {
@@ -27,6 +29,11 @@ export default (sequelize, DataTypes) => {
       salaryCurrency: { type: DataTypes.STRING(10) },
       salaryPeriod: { type: DataTypes.STRING(20) },
       salaryText: { type: DataTypes.STRING(255) },
+      // Derived on every re-score, for filters: salary in INR lakhs per year, experience range in years.
+      salaryMinLpa: { type: DataTypes.FLOAT },
+      salaryMaxLpa: { type: DataTypes.FLOAT },
+      expMin: { type: DataTypes.INTEGER },
+      expMax: { type: DataTypes.INTEGER },
       tags: { type: DataTypes.JSONB, allowNull: false, defaultValue: [] },
       excerpt: { type: DataTypes.TEXT },
       descriptionHtml: { type: DataTypes.TEXT },
@@ -38,6 +45,9 @@ export default (sequelize, DataTypes) => {
       score: { type: DataTypes.INTEGER, allowNull: false, defaultValue: 0 },
       scoreDetails: { type: DataTypes.JSONB, allowNull: false, defaultValue: {} },
       hidden: { type: DataTypes.BOOLEAN, allowNull: false, defaultValue: false },
+      // Why it was hidden: one of HIDE_REASONS, or 'rule' when your profile's hide lists matched it.
+      hiddenReason: { type: DataTypes.STRING(20) },
+      hiddenAt: { type: DataTypes.DATE },
     },
     {
       tableName: 'jobs',

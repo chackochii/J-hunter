@@ -19,3 +19,6 @@ coverage/
 .idea/
 .DS_Store
 Thumbs.db
+
+# personal data from `npm run backup`
+backups/

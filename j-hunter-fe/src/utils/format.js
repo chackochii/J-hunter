@@ -39,6 +39,15 @@ export function formatSalary(job) {
   return `${sym}${range.map(fmt).join('–')}${suffix}`;
 }
 
+/** The salary converted to INR lakhs per year ("≈ ₹12–18 LPA"), or '' when it isn't known. */
+export function formatLpa(job) {
+  const values = [job.salaryMinLpa, job.salaryMaxLpa].filter((v) => v !== null && v !== undefined);
+  if (!values.length) return '';
+  const fmt = (v) => (v >= 10 ? Math.round(v) : Math.round(v * 10) / 10);
+  const range = values.length === 2 && fmt(values[0]) === fmt(values[1]) ? [values[0]] : values;
+  return `≈ ₹${range.map(fmt).join('–')} LPA`;
+}
+
 export function scoreTone(score) {
   if (score >= 75) return 'great';
   if (score >= 55) return 'good';

@@ -19,6 +19,9 @@ npm run dev                 # http://localhost:5000, restarts on change
 | `npm run dev` | API with `node --watch` |
 | `npm start` | API |
 | `npm run refresh [-- --force] [-- <source keys…>]` | One-off refresh from the terminal |
+| `npm test` | Unit tests (`node --test`, files in `test/`; no database needed) |
+| `npm run backup` | Profile, tracker cards and hidden jobs → `backups/jhunter-<date>.json` |
+| `npm run restore -- <file>` | Put a backup back |
 
 ## Folder structure
 
@@ -28,13 +31,15 @@ j-hunter-be/
 ├─ app.js                    helmet, CORS, JSON, request log, /health, /api routes, 404, error handler
 ├─ config/
 │  ├─ env.js                 reads .env into one `config` object
-│  ├─ db.js                  Sequelize instance + connectDB() (creates the database and tables if missing)
+│  ├─ db.js                  Sequelize instance + connectDB() (creates the database, runs migrations, creates missing tables)
+│  ├─ migrate.js             migration runner (see "Changing the schema" below)
 │  ├─ companies.js           Greenhouse / Lever / Ashby company boards
 │  └─ defaultProfile.js      starting profile (skills, titles, keywords)
 ├─ models/index.js           imports every module's model, wires associations, exports `db`
 ├─ modules/
-│  ├─ job/                   jobs: list + filters, detail, hide, track; classify.js (buckets), scoring.js (match score)
-│  ├─ application/           the application tracker
+│  ├─ job/                   jobs: list + filters, detail, hide (reasons + hide lists), track; classify.js (buckets),
+│  │                         scoring.js (match score), derive.js (salary → INR LPA)
+│  ├─ application/           the application tracker and its reminders
 │  ├─ profile/               the single-row profile
 │  ├─ source/                Sources page + connectors/ (one file per family of sources, registry in index.js;
 │  │                         scraper.js = LinkedIn/Naukri/Indeed/Glassdoor via scraper-service)
@@ -43,8 +48,18 @@ j-hunter-be/
 ├─ routes/                   <module>Routes.js, mounted under /api in routes/index.js
 ├─ middleware/errorHandler.js
 ├─ utils/                    apiResponse, asyncHandler, httpError, logger, http (fetch + retry), text (sanitise), async
-└─ scripts/refresh.js
+├─ migrations/               NNN-name.js, run once each at start-up
+├─ scripts/                  refresh.js · backup.js · restore.js
+└─ test/                     *.test.js (node:test)
 ```
+
+### Changing the schema
+
+1. Add the field to the model in `modules/<name>/model/`.
+2. Add `migrations/NNN-what-it-does.js` (next number) that changes the existing table, using `ifTable(table, sql)` and
+   `ADD COLUMN IF NOT EXISTS`. Export `rescore = true` if the new column is filled by the re-score.
+3. Restart. The migration runs once, inside a transaction, and is recorded in `schema_migrations`. A brand-new database
+   skips it, because `sync()` then creates the table from the model, already including the field.
 
 Each module has the same three layers:
 
