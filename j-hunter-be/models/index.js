@@ -7,6 +7,7 @@ import defineApplication from '../modules/application/model/application.js';
 import defineProfile from '../modules/profile/model/profile.js';
 import defineSourceState from '../modules/source/model/sourceState.js';
 import defineFetchRun from '../modules/refresh/model/fetchRun.js';
+import defineCompany from '../modules/company/model/company.js';
 
 const db = { sequelize };
 
@@ -20,6 +21,9 @@ db.Profile = defineProfile(sequelize, DataTypes);
 // Source status and refresh history (Sources page, header progress)
 db.SourceState = defineSourceState(sequelize, DataTypes);
 db.FetchRun = defineFetchRun(sequelize, DataTypes);
+
+// Companies whose careers boards are read (built-in list + the ones added on the Sources page)
+db.Company = defineCompany(sequelize, DataTypes);
 
 for (const model of Object.values(db)) model.associate?.(db);
 

@@ -1,7 +1,11 @@
 /**
  * Match score (0–100) of a job against the profile.
  *
- *   Skills       50  core skills count 3 (×1.3 when in the title), other skills count 1
+ *   Skills       50  50 × evidence × coverage
+ *                      evidence: your skills the job names (core skills count 3, ×1.3 when in the
+ *                                title; other skills count 1), full at 9 points (three core skills)
+ *                      coverage: the share of the job's stack you list. Technologies you don't list
+ *                                count 3 in the title, 1 or 0.5 in the description (skills.js)
  *   Role/title   20  preferred title + a core skill in the title
  *   Experience   20  "X–Y years" parsed from the description, else seniority words in the title
  *   Freshness    10  how recently it was posted
@@ -9,59 +13,20 @@
  *   Penalty      −5  "avoid" keywords: −5 in the title, −2 in the description only (−5 at most in total)
  */
 
+import { COMPILED, compileSkill, wordRx } from './skills.js';
+
 const BONUS_MAX = 5;
 const PENALTY_MAX = 5;
 const AVOID_IN_TITLE = 5;
 const AVOID_IN_BODY = 2;
 
-// Known spellings for common skills. Anything not listed is matched literally.
-const ALIASES = {
-  react: { strong: ['react', 'react.js', 'reactjs', 'react js'] },
-  'node.js': { strong: ['node.js', 'nodejs', 'node js', 'node'] },
-  node: { strong: ['node.js', 'nodejs', 'node js', 'node'] },
-  express: { strong: ['express.js', 'expressjs', 'express js'], weak: ['express'], weakIf: 'node' },
-  'express.js': { strong: ['express.js', 'expressjs', 'express js'], weak: ['express'], weakIf: 'node' },
-  mongodb: { strong: ['mongodb', 'mongo db', 'mongoose', 'mongo'] },
-  javascript: { strong: ['javascript', 'es6', 'ecmascript', 'js'] },
-  typescript: { strong: ['typescript'] },
-  python: { strong: ['python', 'python3'] },
-  fastapi: { strong: ['fastapi', 'fast api'] },
-  django: { strong: ['django'] },
-  flask: { strong: ['flask'] },
-  redux: { strong: ['redux', 'redux toolkit', 'rtk'] },
-  'next.js': { strong: ['next.js', 'nextjs', 'next js'] },
-  'rest api': { strong: ['rest api', 'rest apis', 'restful', 'rest-ful', 'rest services', 'rest endpoints'] },
-  postgresql: { strong: ['postgresql', 'postgres', 'psql'] },
-  sql: { strong: ['sql', 'mysql', 'postgresql', 'postgres'] },
-  docker: { strong: ['docker', 'containers', 'containerization'] },
-  kubernetes: { strong: ['kubernetes', 'k8s'] },
-  aws: { strong: ['aws', 'amazon web services', 'lambda', 'ec2', 's3'] },
-  git: { strong: ['git', 'github', 'gitlab'] },
-  'html/css': { strong: ['html', 'html5', 'css', 'css3', 'scss', 'sass'] },
-  tailwind: { strong: ['tailwind', 'tailwindcss', 'tailwind css'] },
-  redis: { strong: ['redis'] },
-  graphql: { strong: ['graphql'] },
-  microservices: { strong: ['microservices', 'micro-services', 'microservice'] },
-  mern: { strong: ['mern'] },
-};
-
-const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-const wordRx = (phrase) =>
-  new RegExp(`(?<![a-z0-9+#])${esc(String(phrase).trim().toLowerCase()).replace(/\s+/g, '[\\s-]?')}(?![a-z0-9+#])`, 'i');
-const canon = (s) => String(s || '').trim().toLowerCase().replace(/\s+/g, ' ');
-
-function compileSkill(skill) {
-  const key = canon(skill.name);
-  const def = ALIASES[key] || { strong: [key] };
-  return {
-    name: skill.name,
-    core: Boolean(skill.core),
-    key,
-    strong: def.strong.map(wordRx),
-    weak: (def.weak || []).map(wordRx),
-    weakIf: def.weakIf || null,
-  };
-}
+// Your skills' points that count as full evidence of a match (three core skills).
+const FULL_EVIDENCE = 9;
+// A job with no description can't show its whole stack, so its coverage is capped.
+const TITLE_ONLY_COVERAGE = 0.75;
+const TITLE_ONLY_MAX_CHARS = 40;
+// Weight of a technology you don't list when it is in the job title (in the description: its `stack` weight).
+const MISSING_IN_TITLE = 3;
 
 const SENIORITY = [
   { rx: /(?<![a-z])(staff|principal|distinguished|director|head of|vp|vice president|chief|cto)(?![a-z])/i, pts: 0, why: 'Very senior title' },
@@ -111,6 +76,9 @@ function freshness(postedAt, firstSeenAt) {
 export function buildScorer(profile) {
   const years = Number(profile.yearsExperience) || 0;
   const skills = (profile.skills || []).filter((s) => s?.name).map(compileSkill);
+  // The catalogue's other technologies: found in a job, they are part of its stack that you don't cover.
+  const mine = new Set(skills.map((s) => s.key));
+  const others = COMPILED.filter((c) => c.stack && !mine.has(c.id) && !c.impliedBy.some((id) => mine.has(id)));
   const titleRxs = (profile.preferredTitles || []).filter(Boolean).map(wordRx);
   const avoidRxs = (profile.avoidKeywords || []).filter(Boolean).map((k) => ({ k, rx: wordRx(k) }));
   const cityRxs = (profile.preferredCities || []).filter(Boolean).map(wordRx);
@@ -121,28 +89,39 @@ export function buildScorer(profile) {
     const body = `${(job.tags || []).join(' ')}\n${job.descriptionText || job.excerpt || ''}`;
 
     // --- skills ---
+    const description = job.descriptionText || job.excerpt || '';
+    const titleOnly = description.trim().length < TITLE_ONLY_MAX_CHARS && !(job.tags || []).length;
     const matchedKeys = new Set();
     const matched = [];
     let skillPts = 0;
     let coreInTitle = false;
-    const tryMatch = (s, rxs) => {
-      const inTitle = rxs.some((rx) => rx.test(title));
-      const inBody = inTitle || rxs.some((rx) => rx.test(body));
-      if (!inBody) return false;
+    const tryMatch = (s, weak) => {
+      const test = weak ? s.weakIn : s.in;
+      const inTitle = test(title);
+      if (!inTitle && !test(body)) return;
       matchedKeys.add(s.key);
       matched.push(s.name);
       skillPts += s.core ? 3 * (inTitle ? 1.3 : 1) : 1;
       if (s.core && inTitle) coreInTitle = true;
-      return true;
     };
-    for (const s of skills) tryMatch(s, s.strong);
+    for (const s of skills) tryMatch(s, false);
     for (const s of skills) {
-      if (!matchedKeys.has(s.key) && s.weak.length && [...matchedKeys].some((k) => k.startsWith(s.weakIf))) {
-        tryMatch(s, s.weak);
-      }
+      if (!matchedKeys.has(s.key) && s.hasWeak && [...matchedKeys].some((k) => k.startsWith(s.weakIf))) tryMatch(s, true);
     }
-    const skillScore = Math.min(50, Math.round((skillPts / 12) * 50));
     const missingCore = skills.filter((s) => s.core && !matchedKeys.has(s.key)).map((s) => s.name);
+
+    // The part of the job's stack you don't list, heaviest first.
+    const missing = [];
+    for (const o of others) {
+      if (o.in(title)) missing.push({ label: o.label, w: MISSING_IN_TITLE });
+      else if (o.in(body)) missing.push({ label: o.label, w: o.stack });
+    }
+    missing.sort((a, b) => b.w - a.w);
+    const missingPts = missing.reduce((sum, m) => sum + m.w, 0);
+    let coverage = skillPts > 0 ? skillPts / (skillPts + missingPts) : 0;
+    if (titleOnly) coverage = Math.min(coverage, TITLE_ONLY_COVERAGE);
+    const evidence = Math.min(1, skillPts / FULL_EVIDENCE);
+    const skillScore = Math.round(50 * coverage * evidence);
 
     // --- role / title ---
     let role = 0;
@@ -203,6 +182,8 @@ export function buildScorer(profile) {
     penalty = Math.min(penalty, PENALTY_MAX);
     if (avoided.length) reasons.push(`Mentions ${avoided.join(', ')}`);
 
+    if (missing.length && matched.length) reasons.push(`Also asks for ${missing.slice(0, 3).map((m) => m.label).join(', ')}`);
+    if (titleOnly) reasons.push('Scored on the title only (no description)');
     if (matched.length) reasons.unshift(`Matches ${matched.slice(0, 5).join(', ')}${matched.length > 5 ? ` +${matched.length - 5}` : ''}`);
 
     const total = Math.max(0, Math.min(100, Math.round(skillScore + role + expPts + fresh.pts + bonus - penalty)));
@@ -213,6 +194,10 @@ export function buildScorer(profile) {
       details: {
         matched,
         missingCore,
+        // Technologies the job names that aren't in your skills, and the share of its stack you cover (0–100).
+        missingStack: missing.slice(0, 8).map((m) => m.label),
+        coverage: Math.round(coverage * 100),
+        titleOnly,
         expRequired,
         reasons,
         breakdown: { skills: skillScore, role, experience: expPts, freshness: fresh.pts, bonus, penalty },

@@ -7,6 +7,7 @@ import { useToast } from '@/hooks/useToast';
 import { useStats } from '@/hooks/useStats';
 import TagInput from '@/components/TagInput';
 import Icon from '@/components/Icon';
+import ResumeImport from '@/features/profile/ResumeImport';
 
 function SkillsEditor({ skills, onChange }) {
   const [draft, setDraft] = useState('');
@@ -69,6 +70,13 @@ export default function ProfilePage() {
     setDirty(true);
   };
 
+  // Suggestions taken from an uploaded resume: copied into the form, saved with the rest.
+  const applyResume = (patch) => {
+    if (!Object.keys(patch).length) return;
+    setP((x) => ({ ...x, ...patch }));
+    setDirty(true);
+  };
+
   const save = async (e) => {
     e.preventDefault();
     setSaving(true);
@@ -99,6 +107,8 @@ export default function ProfilePage() {
       </div>
 
       <form className="profile-form" onSubmit={save}>
+        <ResumeImport profile={p} onApply={applyResume} />
+
         <section className="card">
           <div className="form-grid">
             <label>Name (optional)<input value={p.name || ''} onChange={(e) => set('name', e.target.value)} /></label>
@@ -110,7 +120,10 @@ export default function ProfilePage() {
 
         <section className="card">
           <h2>Skills</h2>
-          <p className="muted small">★ marks a <strong>core</strong> skill: it counts 3× and gets extra weight when it appears in the job title.</p>
+          <p className="muted small">
+            ★ marks a <strong>core</strong> skill: it counts 3× and gets extra weight when it appears in the job title. A job
+            scores higher the more of its stack is on this list, so add everything you can work with.
+          </p>
           <SkillsEditor skills={p.skills} onChange={(v) => set('skills', v)} />
         </section>
 

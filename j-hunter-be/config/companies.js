@@ -1,13 +1,19 @@
 /**
- * Companies whose public careers boards J-Hunter reads directly (Greenhouse / Lever / Ashby).
- * These are the main source of India *work-from-office* jobs that need no API key.
+ * The built-in companies whose public careers boards J-Hunter reads directly. These are the main
+ * source of India *work-from-office* jobs that need no API key.
  *
- * Every slug below was checked on 2026-11-26 and had open roles located in India.
- * Add your own: open the company's careers page — if the URL looks like
+ * This list only seeds the `companies` table at start-up. Add, switch off or remove companies on the
+ * Sources page ("Company careers boards"): paste the company's careers-page URL and J-Hunter works out
+ * the rest. A built-in company can be switched off there but not removed.
+ *
+ * Greenhouse, Lever and Ashby slugs were checked on 2026-11-26, the others on 2026-12-01; all had open
+ * roles located in India.
  *   boards.greenhouse.io/<slug>  or job-boards.greenhouse.io/<slug>  → greenhouse
  *   jobs.lever.co/<slug>                                              → lever
  *   jobs.ashbyhq.com/<slug>                                           → ashby
- * then add { slug, name } to the matching list and restart the server.
+ *   jobs.smartrecruiters.com/<slug>                                   → smartrecruiters
+ *   <slug>.recruitee.com                                              → recruitee
+ *   <tenant>.wdN.myworkdayjobs.com/<site>                             → workday, slug "<tenant>.wdN/<site>"
  */
 export const COMPANY_BOARDS = {
   greenhouse: [
@@ -57,5 +63,21 @@ export const COMPANY_BOARDS = {
     { slug: 'temporal', name: 'Temporal' },
     { slug: 'notion', name: 'Notion' },
     { slug: 'clerk', name: 'Clerk' },
+  ],
+  smartrecruiters: [
+    { slug: 'Freshworks', name: 'Freshworks' },
+    { slug: 'ServiceNow', name: 'ServiceNow' },
+    { slug: 'Experian', name: 'Experian' },
+    { slug: 'NielsenIQ', name: 'NielsenIQ' },
+    { slug: 'Wise', name: 'Wise' },
+    { slug: 'BoschGroup', name: 'Bosch' },
+  ],
+  recruitee: [{ slug: 'atlys', name: 'Atlys' }],
+  workday: [
+    { slug: 'nvidia.wd5/NVIDIAExternalCareerSite', name: 'NVIDIA' },
+    { slug: 'salesforce.wd12/External_Career_Site', name: 'Salesforce' },
+    { slug: 'adobe.wd5/external_experienced', name: 'Adobe' },
+    { slug: 'paypal.wd1/jobs', name: 'PayPal' },
+    { slug: 'intel.wd1/External', name: 'Intel' },
   ],
 };

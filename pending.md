@@ -4,7 +4,7 @@ The working to-do list: what's left to fix in what's built, and the features wor
 Details and designs for the bigger features are in [NEXT_PHASE.md](NEXT_PHASE.md); this file links to them rather than
 repeating them.
 
-*Last updated: 30 Nov 2026 (batch 1 built).* Tick items off (`- [x]`) as you go.
+*Last updated: 1 Dec 2026 (batch 2 built).* Tick items off (`- [x]`) as you go.
 
 **Effort:** **S** = under half a day · **M** = 1–2 days · **L** = 3 days or more
 
@@ -20,6 +20,7 @@ repeating them.
 | Adzuna, Jooble, JSearch (need API keys) | ⏸ Parked: keys not available |
 | Database | ✅ Docker container `jhunter-db` on port 5437, schema changes through migrations |
 | Batch 1 (30 Nov): fixes 2.1–2.7, experience + salary filters, reminders, hide reasons, migrations, tests, backup | ✅ Done |
+| Batch 2 (1 Dec): scoring accuracy, 3 more careers boards + company manager, resume upload, browser extension | ✅ Done (the extension still needs a try on the live sites, see 2.10) |
 | Login, deployment, email import, digest, AI | ❌ Not started (see below) |
 
 ---
@@ -31,7 +32,7 @@ repeating them.
       and the crawlers search with your *search keywords*, so this directly changes what you get.
 - [ ] **Start using the tracker.** It's empty. Save the jobs you like and move them through Applied → Interview → Offer.
       Follow-up reminders now start a week after you mark a job *Applied*.
-- [ ] **Put the project in git** (it isn't a repository yet), so you have history and a backup:
+- [x] **Put the project in git** · *done.* It is a repository now. Original note: so you have history and a backup:
       `git init`, `git add .`, `git commit -m "Phase 1 + crawlers"`. `.env`, `.venv`, `node_modules` and `backups/` are
       git-ignored. Check `git status` doesn't list `j-hunter-be/.env` before the first commit.
 - [ ] **Run `npm run backup` now and then** (in `j-hunter-be`). It saves your profile, tracker cards and hidden jobs.
@@ -60,7 +61,15 @@ repeating them.
 - [ ] **2.8 Keyed sources are untested** · parked. Adzuna, Jooble and JSearch run once a key is added to `j-hunter-be/.env`.
 - [ ] **2.9 Check the new screens in the browser** · S. Batch 1's API was tested end to end and the frontend builds and
       lints cleanly, but the new UI (hide menu, filters, reminders, banner, hide lists) hasn't been clicked through yet.
-      Report anything that looks off.
+      Report anything that looks off. Batch 2 adds: the company manager (Sources), the resume upload (Profile), and
+      "Also asks for" / "Scored on title only" on jobs. Those pages were checked to load with real data; their buttons
+      weren't clicked.
+- [ ] **2.10 Try the extension on LinkedIn, Naukri and Indeed** · S. Load it ([extension/README.md](extension/README.md))
+      and save one job from each site. The import API and the page reader were tested, but against test pages, not the
+      live sites, so the three sites' page elements in `extension/extract.js` (`SITES`) may need adjusting. The popup
+      lets you correct any field meanwhile.
+- [ ] **2.11 Workable boards** · parked. Its public widget API returned no jobs for every company tried (1 Dec), so there
+      is no Workable connector.
 
 ---
 
@@ -80,6 +89,20 @@ repeating them.
       reverses everything. The **Hidden** filter shows what's hidden and why. Hide lists filter; they never change scores
       (the score's bonus/penalty stays within ±5).
 
+### Built in batch 2 (1 Dec)
+
+- [x] **3.0 Scoring accuracy.** Skills = 50 × evidence × coverage: how many of your skills the job names, times the
+      share of the job's stack you list (`modules/job/service/skills.js` is the catalogue of ~60 technologies).
+      *React Native* is its own skill, and so is every other stack. Jobs with no description are marked *Scored on
+      title only*. The ±5 bonus/penalty limit is unchanged. Compared on the 1,239 jobs in the database: jobs scoring
+      60+ went from 459 to 420; React Native and mixed-stack jobs fell, clean React/Node matches rose.
+      **Still yours to do:** check it against ~50 jobs you'd call good or bad fits, and say where it's off.
+- [x] **3.5 "Save to J-Hunter" browser extension.** [extension/](extension/) + `POST /api/jobs/import`. See 2.10.
+- [x] **3.6 Resume upload.** Profile → *Fill from your resume* (PDF, DOCX, text). Suggests skills, years and name; you
+      choose what to copy. `pdf-parse` and `mammoth` installed without trouble on this network.
+- [x] **3.9 More company careers boards.** SmartRecruiters, Recruitee and Workday (12 companies, 211 jobs on the first
+      run), and a company manager on the Sources page: paste a careers-page URL to add a company. Workable: see 2.11.
+
 ### Next up: these need something from you
 
 - [ ] **3.1 Job-alert email import (Gmail)** · M · [NEXT_PHASE B1](NEXT_PHASE.md#b1-job-alert-email-import-recommended-tos-safe)
@@ -97,15 +120,8 @@ repeating them.
 
 ### Next up: can be built without anything from you
 
-- [ ] **3.0 Scoring accuracy** · S. From the scoring review (30 Nov): score how much of a job's required stack you cover
-      (instead of only counting your matches, which tops out at 4 core skills), treat *React Native* as its own skill,
-      and mark jobs scored on the title only. Keeps the ±5 bonus/penalty limit. Check it against ~50 jobs you mark as
-      good or bad fits.
-- [ ] **3.5 "Save to J-Hunter" browser extension** · M · [NEXT_PHASE B2](NEXT_PHASE.md#b2-save-to-j-hunter-browser-extension-tos-friendly-you-click)
-- [ ] **3.6 Resume upload** · M · [NEXT_PHASE "Matching & AI"](NEXT_PHASE.md#matching--ai). Needs two npm packages
-      (`pdf-parse`, `mammoth`); check `npm install` works on your network first.
-- [ ] **3.9 More company careers boards** · M · Workday, SmartRecruiters, Workable, Recruitee, plus a company list manager
-      in the UI.
+Nothing left in this group: 3.0, 3.5, 3.6 and 3.9 are built (above). The items under *Later* and in section 4 can also
+be built without anything from you.
 
 ### Later
 
@@ -118,8 +134,9 @@ repeating them.
 
 ## 4. Engineering groundwork
 
-- [x] **4.1 Tests** · *started 30 Nov.* `npm test` in `j-hunter-be` (27 tests: scoring, salary conversion, classification,
-      de-duplication, keyword rotation) and `python -m unittest` in `scraper-service` (9 tests: row conversion).
+- [x] **4.1 Tests** · *started 30 Nov.* `npm test` in `j-hunter-be` (50 tests: scoring, salary conversion, classification,
+      de-duplication, keyword rotation, careers-board URLs, browser import, resume reading) and `python -m unittest` in
+      `scraper-service` (9 tests: row conversion).
       Still to add: API tests (Supertest), connector mapping tests with saved responses, a UI smoke test.
 - [x] **4.2 Database migrations** · *done 30 Nov.* `config/migrate.js` + `migrations/NNN-*.js`, run once at start-up in a
       transaction, recorded in `schema_migrations`. How to add one: `j-hunter-be/README.md` → "Changing the schema".
@@ -131,7 +148,7 @@ repeating them.
 
 ## Suggested order from here
 
-1. **2.9** (click through the new screens) and section 1 (profile, git, first backup).
-2. **3.0 scoring accuracy**: no setup needed, and it improves every list.
-3. **3.1 email import** and **3.2 digest** as soon as you have the Gmail app password and sample emails.
-4. **4.1** API tests alongside, then **3.6** / **3.9** / **3.5** in the order you need them.
+1. **2.9** and **2.10** (click through the new screens, try the extension) and section 1 (profile, first backup).
+   Uploading your resume on the Profile page is the quickest way to do the profile review.
+2. **3.1 email import** and **3.2 digest** as soon as you have the Gmail app password and sample emails.
+3. **4.1** API tests, then **4.3 login** before any deployment.

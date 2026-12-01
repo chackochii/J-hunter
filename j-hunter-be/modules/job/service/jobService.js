@@ -38,7 +38,8 @@ async function buildWhere(q) {
   const modes = String(q.workMode || '').split(',').filter((m) => WORK_MODES.includes(m));
   if (modes.length) and.push({ [Op.or]: [{ market: { [Op.ne]: 'india_office' } }, { workMode: modes }] });
 
-  if (q.source && SOURCE_BY_KEY[q.source]) and.push({ sources: { [Op.contains]: [{ key: q.source }] } });
+  // 'import' = jobs saved with the browser extension (not a fetched source).
+  if (q.source && (SOURCE_BY_KEY[q.source] || q.source === 'import')) and.push({ sources: { [Op.contains]: [{ key: q.source }] } });
 
   // Hide remote jobs that are explicitly restricted to other regions (e.g. "US only").
   if (truthy(q.indiaEligibleOnly)) and.push({ indiaEligible: { [Op.not]: false } });

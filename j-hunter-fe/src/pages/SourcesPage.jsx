@@ -4,6 +4,7 @@ import { MARKET_LABEL } from '@/constants/jobs';
 import { formatDate, timeAgo } from '@/utils/format';
 import { useStats } from '@/hooks/useStats';
 import Icon from '@/components/Icon';
+import CompanyManager from '@/features/sources/CompanyManager';
 
 const STATUS = {
   ok: { tone: 'good', text: 'OK' },
@@ -64,8 +65,9 @@ function SourceCard({ s, running, onFetch }) {
       {s.companies && (
         <div className="small">
           <button className="link-btn" onClick={() => setShowCompanies((v) => !v)}>
-            {showCompanies ? 'Hide' : 'Show'} {s.companies.length} companies
+            {showCompanies ? 'Hide' : 'Show'} {s.companies.length} {s.companies.length === 1 ? 'company' : 'companies'}
           </button>
+          {' · '}<a href="#companies">Add or remove</a>
           {showCompanies && (
             <div className="company-list">
               {s.companies.map((c) => <span key={c.slug} className="chip">{c.name}</span>)}
@@ -129,11 +131,13 @@ export default function SourcesPage() {
   const { stats, dataVersion, triggerRefresh } = useStats();
   const [data, setData] = useState(null);
   const [error, setError] = useState(null);
+  // Bumped when the company list changes, so the cards' company counts reload.
+  const [companiesVersion, setCompaniesVersion] = useState(0);
   const running = Boolean(stats?.refresh?.running);
 
   useEffect(() => {
     listSources().then(setData).catch((e) => setError(e.message));
-  }, [dataVersion, running]);
+  }, [dataVersion, running, companiesVersion]);
 
   return (
     <div className="page">
@@ -162,6 +166,18 @@ export default function SourcesPage() {
               <SourceCard key={s.key} s={s} running={running} onFetch={(key) => triggerRefresh({ sources: [key], force: true })} />
             ))}
           </div>
+
+          <h2 className="section-title" id="companies">Company careers boards</h2>
+          <p className="muted small">
+            The companies read by the Greenhouse, Lever, Ashby, SmartRecruiters, Recruitee and Workday sources above. These are
+            the original postings on each company's own careers page.
+          </p>
+          <CompanyManager
+            running={running}
+            reloadKey={dataVersion}
+            onChanged={() => setCompaniesVersion((v) => v + 1)}
+            onFetch={(key) => triggerRefresh({ sources: [key], force: true })}
+          />
 
           <h2 className="section-title">Not connected yet: planned for phase 2</h2>
           <p className="muted small">

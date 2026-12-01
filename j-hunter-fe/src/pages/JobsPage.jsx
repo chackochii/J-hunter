@@ -249,6 +249,7 @@ export default function JobsPage() {
         <select value={f.source} onChange={(e) => update({ source: e.target.value })} aria-label="Source">
           <option value="">All sources</option>
           {sources.filter((s) => s.markets.includes(f.market)).map((s) => <option key={s.key} value={s.key}>{s.name}</option>)}
+          <option value="import">Saved from browser</option>
         </select>
         {f.market === 'india_office' && (
           <select value={f.mode} onChange={(e) => update({ mode: e.target.value })} aria-label="Work mode">

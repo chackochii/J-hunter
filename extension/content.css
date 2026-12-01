@@ -1,0 +1,40 @@
+/* The floating "Save to J-Hunter" button. Everything is prefixed and reset so the job site's own
+   styles don't leak in. */
+#jhunter-save {
+  all: initial;
+  position: fixed;
+  right: 20px;
+  bottom: 20px;
+  z-index: 2147483000;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+  font: 14px/1.4 system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif;
+}
+#jhunter-save[hidden] { display: none; }
+#jhunter-save .jhunter-btn {
+  all: unset;
+  box-sizing: border-box;
+  cursor: pointer;
+  padding: 10px 16px;
+  border-radius: 999px;
+  background: #0f766e;
+  color: #fff;
+  font: 600 14px/1.2 system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif;
+  box-shadow: 0 6px 20px rgb(0 0 0 / 0.25);
+}
+#jhunter-save .jhunter-btn:hover { background: #115e59; }
+#jhunter-save .jhunter-btn:focus-visible { outline: 3px solid #5fd3c4; outline-offset: 2px; }
+#jhunter-save .jhunter-btn:disabled { opacity: 0.7; cursor: default; }
+#jhunter-save .jhunter-note {
+  max-width: 300px;
+  padding: 9px 12px;
+  border-radius: 10px;
+  background: #18201c;
+  color: #fff;
+  box-shadow: 0 6px 20px rgb(0 0 0 / 0.25);
+}
+#jhunter-save .jhunter-note[hidden] { display: none; }
+#jhunter-save .jhunter-note.jhunter-bad { background: #b42318; }
+#jhunter-save .jhunter-note a { color: #9ff0e4; font-weight: 600; text-decoration: underline; }

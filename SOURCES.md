@@ -21,13 +21,30 @@ All sources below were tested from this machine on **26 Nov 2026**. The "first r
 | 9 | **Arbeitnow** | arbeitnow.com | `https://www.arbeitnow.com/api/job-board-api?page=1..2` | Remote intl | 37 → 11 | Free API, "please do not abuse"; link back. Mostly Germany/EU, so only remote roles are kept, marked *region-restricted*. |
 | 10 | **Hacker News: "Who is hiring?"** | news.ycombinator.com | Algolia HN API: `hn.algolia.com/api/v1/search_by_date?tags=story,author_whoishiring` then `search?tags=comment,story_<id>` | Remote intl, Remote India | 134 → 71 | Public API. Each job is a comment in the monthly thread; we link to the comment. Refreshed every 12 h. |
 
+### More company boards (added 1 Dec 2026)
+
+| Source | Website | What J-Hunter calls | Buckets | First run (fetched → kept) | Terms we follow |
+|---|---|---|---|---|---|
+| **SmartRecruiters** company boards (6 companies) | smartrecruiters.com | `https://api.smartrecruiters.com/v1/companies/<company>/postings?country=in`, then one request per developer posting for its description (up to 40 per company) | India office, Remote India | 135 → 135 | Official public Posting API. Links go to the company's careers page. Every 12 h. |
+| **Recruitee** company boards (1 company) | recruitee.com | `https://<company>.recruitee.com/api/offers/` | India office, Remote India | 22 → 1 | Official careers-site API. Links go to the company's careers page. |
+| **Workday** company boards (5 companies) | workday.com | `https://<tenant>.wdN.myworkdayjobs.com/wday/cxs/<tenant>/<site>/jobs` (up to 4 searches: your keywords + "India"), then up to 15 job pages per company | India office, Remote India | 75 → 75 | The JSON each company's own Workday careers site loads. **Not a documented API**, so it may change. Kept to low volume, every 12 h. Links go to the company's careers page. |
+
+For SmartRecruiters and Workday, *fetched* already counts only developer roles in India, because descriptions are
+requested for those alone. **Workable** was tried too, but its public widget API returned no jobs for every company
+tested, so it isn't connected.
+
 ### Companies read through the ATS boards
 
-Edit `j-hunter-be/config/companies.js` to add or remove companies. Every one below had open roles in India on 26 Nov 2026.
+Add, switch off or remove companies on the **Sources** page ("Company careers boards"): paste the careers-page URL.
+`j-hunter-be/config/companies.js` holds the built-in list below, which seeds the `companies` table. Every one had open
+roles in India when it was added (26 Nov 2026; SmartRecruiters, Recruitee and Workday on 1 Dec 2026).
 
 - **Greenhouse:** Okta, Zscaler, MongoDB, Databricks, Stripe, Rubrik, GitLab, Zeta Global, InMobi, HackerRank, Elastic, Twilio, Druva, Coinbase, Sumo Logic, Datadog, Groww, Observe.AI, New Relic, Yugabyte, Figma, Grafana Labs
 - **Lever:** Paytm, Meesho, Zeta, Mindtickle, FamPay, CRED, Outreach, Pocket FM
 - **Ashby:** Sarvam AI, Plane, SigNoz, Atlan, Composio, Ashby, OpenAI, Perplexity, Cursor, Temporal, Notion, Clerk
+- **SmartRecruiters:** Freshworks, ServiceNow, Experian, NielsenIQ, Wise, Bosch
+- **Recruitee:** Atlys
+- **Workday:** NVIDIA, Salesforce, Adobe, PayPal, Intel
 
 ## 1b. Crawlers: LinkedIn, Naukri, Indeed, Glassdoor (unofficial, no key needed)
 

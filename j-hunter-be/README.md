@@ -1,6 +1,6 @@
 # j-hunter-be
 
-The J-Hunter backend: aggregates jobs from 17 sources (including the LinkedIn, Naukri, Indeed and Glassdoor crawlers
+The J-Hunter backend: aggregates jobs from 20 sources (including the LinkedIn, Naukri, Indeed and Glassdoor crawlers
 through [scraper-service](../scraper-service)), classifies and scores them, and serves the API used by
 [j-hunter-fe](../j-hunter-fe). Feature overview, configuration and the full API table are in the [root README](../README.md).
 
@@ -33,7 +33,7 @@ j-hunter-be/
 │  ├─ env.js                 reads .env into one `config` object
 │  ├─ db.js                  Sequelize instance + connectDB() (creates the database, runs migrations, creates missing tables)
 │  ├─ migrate.js             migration runner (see "Changing the schema" below)
-│  ├─ companies.js           Greenhouse / Lever / Ashby company boards
+│  ├─ companies.js           Built-in company boards (seeds the companies table)
 │  └─ defaultProfile.js      starting profile (skills, titles, keywords)
 ├─ models/index.js           imports every module's model, wires associations, exports `db`
 ├─ modules/

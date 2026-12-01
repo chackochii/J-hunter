@@ -4,11 +4,12 @@ import db from '../../../models/index.js';
 import { config } from '../../../config/env.js';
 import { SOURCES, PLANNED_SOURCES } from '../connectors/index.js';
 import { scraperStatus } from '../connectors/scraper.js';
+import { enabledCompaniesByAts } from '../../company/service/companyService.js';
 
 const { sequelize, SourceState } = db;
 
 export async function listSources() {
-  const [states, counts, scraper] = await Promise.all([
+  const [states, counts, scraper, companies] = await Promise.all([
     SourceState.findAll({ raw: true }),
     sequelize.query(
       `SELECT s->>'key' AS key, COUNT(DISTINCT j.id)::int AS count
@@ -18,6 +19,7 @@ export async function listSources() {
       { type: 'SELECT' },
     ),
     scraperStatus(),
+    enabledCompaniesByAts(),
   ]);
   const stateBy = Object.fromEntries(states.map((s) => [s.key, s]));
   const countBy = Object.fromEntries(counts.map((c) => [c.key, c.count]));
@@ -40,7 +42,8 @@ export async function listSources() {
       terms: s.terms,
       minIntervalMinutes: s.minIntervalMinutes,
       usesKeywords: s.usesKeywords,
-      companies: s.companies || null,
+      // Company careers boards: the companies that are switched on (managed with /api/companies).
+      companies: s.usesCompanies ? companies[s.key] || [] : null,
       state: stateBy[s.key] || null,
       jobCount: countBy[s.key] || 0,
     })),

@@ -339,6 +339,40 @@ main { min-height: calc(100vh - 58px); }
 .hide-word { width: 120px; height: 26px; padding: 0 6px; font-size: 13px; }
 .hide-foot { margin: 10px 0 0; }
 
+/* ------------------------------------------------------------------ company manager, resume import */
+.chip-missing { border-style: dashed; color: var(--muted); }
+.skills .muted { align-self: center; }
+.company-manager { display: flex; flex-direction: column; gap: 10px; margin-top: 12px; }
+.company-manager > p { margin: 0; }
+.company-add { display: flex; flex-wrap: wrap; gap: 8px; }
+.company-add input { flex: 1 1 320px; }
+.company-tools { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 6px; }
+.company-tools input { width: 220px; }
+.company-group { border-top: 1px solid var(--border); padding-top: 10px; }
+.company-group summary { cursor: pointer; }
+.company-rows { list-style: none; margin: 8px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(360px, 1fr)); gap: 2px 20px; }
+.company-rows li { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) 64px 84px; align-items: center; gap: 8px; min-height: 32px; }
+.company-rows li.is-off .company-name { color: var(--muted); text-decoration: line-through; }
+.company-toggle { display: flex; align-items: center; gap: 8px; min-width: 0; cursor: pointer; }
+.company-toggle input { accent-color: var(--accent); margin: 0; flex: none; }
+.company-name, .company-slug { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.company-name { font-weight: 550; }
+.company-count { text-align: right; font-variant-numeric: tabular-nums; }
+.company-kind { text-align: right; }
+.company-rows .btn { justify-self: end; }
+.resume-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; }
+.resume-head p { margin: 0; max-width: 560px; }
+.resume-head .btn { flex: none; }
+.resume-result { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--border); display: flex; flex-direction: column; gap: 10px; }
+.resume-result p, .resume-result h3 { margin: 0; }
+.resume-row { display: flex; gap: 8px; align-items: flex-start; line-height: 1.5; cursor: pointer; }
+.resume-row input, .resume-skill input { accent-color: var(--accent); margin: 3px 0 0; flex: none; }
+.resume-skill { cursor: default; }
+.resume-skill input { margin: 0 2px 0 4px; }
+.resume-skill.is-off { opacity: 0.55; }
+.resume-count { font-size: 11px; padding: 0 4px; }
+.resume-actions { display: flex; gap: 8px; margin-top: 4px; }
+
 /* ------------------------------------------------------------------ banners, reminders */
 .banner { display: flex; gap: 10px; align-items: flex-start; padding: 11px 14px; border-radius: var(--radius); margin-bottom: 8px; line-height: 1.55; }
 .banner .icon { flex: none; margin-top: 3px; }
@@ -375,6 +409,10 @@ main { min-height: calc(100vh - 58px); }
   .job-card { grid-template-columns: auto 1fr; }
   .job-actions { grid-column: 1 / -1; flex-direction: row; flex-wrap: wrap; }
   .two-col, .form-grid { grid-template-columns: 1fr; }
+  .company-rows { grid-template-columns: 1fr; }
+  .company-rows li { grid-template-columns: minmax(0, 1fr) 64px 84px; }
+  .company-slug { display: none; }
+  .resume-head { flex-direction: column; }
   .source-stats { grid-template-columns: repeat(2, 1fr); }
 }
 @media (max-width: 560px) {

@@ -69,7 +69,10 @@ All three sites send **job-alert emails** for saved searches. Your inbox belongs
 **Pros:** within every site's terms, no blocking, includes jobs only visible to logged-in users. **Cons:** you only get
 what the alerts send (usually 10–25 per email) and descriptions are short, so the score relies more on the title.
 
-### B2. "Save to J-Hunter" browser extension (ToS-friendly, you click)
+### B2. "Save to J-Hunter" browser extension (ToS-friendly, you click) — ✅ built 1 Dec 2026
+
+*As built:* [extension/](extension/) (setup in its README) and `POST /api/jobs/import`. Besides the on-page button on
+the three sites, the toolbar popup saves a job from any page and lets you correct what it read. The original plan follows.
 
 A small Chrome/Edge extension (Manifest V3). When **you** are viewing a job on LinkedIn, Naukri or Indeed, it adds a
 **Save to J-Hunter** button. Clicking it reads the page you already see (title, company, location, description) and sends it to J-Hunter.
@@ -149,16 +152,18 @@ site, set `via: 'LinkedIn (unofficial)'` etc., `dedupeById: true`, `minIntervalM
 ## Part C: other next-phase improvements
 
 ### Data & sources
-- [ ] **More India company boards:** Workday (`<company>.wd*.myworkdayjobs.com/wday/cxs/...` JSON used by its own career sites),
+- [ ] *(Workday, SmartRecruiters and Recruitee built 1 Dec 2026. Workable's API returned no jobs. Keka, Darwinbox, Zoho
+      Recruit and Freshteam are still open.)*
+      **More India company boards:** Workday (`<company>.wd*.myworkdayjobs.com/wday/cxs/...` JSON used by its own career sites),
       SmartRecruiters public API (`api.smartrecruiters.com/v1/companies/<id>/postings`), Workable widget API, Recruitee,
       Keka / Darwinbox / Zoho Recruit / Freshteam career portals (common with Indian startups).
-- [ ] **Company list manager in the UI**: add a Greenhouse/Lever/Ashby slug, validate it live, store it in a `companies` table.
+- [x] **Company list manager in the UI**: add a Greenhouse/Lever/Ashby slug, validate it live, store it in a `companies` table. *(built 1 Dec 2026: Sources page)*
 - [ ] **Better de-duplication**: fuzzy title similarity (pg_trgm `similarity()`) within the same company across sources.
 - [ ] **Salary normalisation**: convert to INR LPA (and USD/yr), plus a minimum-salary filter.
 - [ ] **Experience filter**: store the parsed min/max years as columns and filter on them.
 
 ### Matching & AI
-- [ ] **Resume upload**: parse PDF/DOCX (`pdf-parse`, `mammoth`), extract skills and years, pre-fill the profile.
+- [x] **Resume upload**: parse PDF/DOCX (`pdf-parse`, `mammoth`), extract skills and years, pre-fill the profile. *(built 1 Dec 2026: Profile page)*
 - [ ] **LLM-assisted match notes** (e.g. Claude API): for the top N jobs only, a 3-line "why you fit / gaps / what to emphasise",
       cached per job and profile version.
 - [ ] **Tailored cover letter / resume bullets** generated from the job description and your resume, editable in the drawer.

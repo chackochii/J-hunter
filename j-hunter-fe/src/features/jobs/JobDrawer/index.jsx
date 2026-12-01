@@ -118,8 +118,25 @@ export default function JobDrawer({ jobId, onClose, onTrack, onHide }) {
                   {d.matched.map((s) => <span key={s} className="chip chip-match">{s}</span>)}
                 </div>
               )}
+              {d.titleOnly ? (
+                <p className="muted small">
+                  The source gave no description, so this score comes from the title alone. Open the posting to see what it asks for.
+                </p>
+              ) : (
+                d.coverage !== undefined && d.matched?.length > 0 && (
+                  <p className="muted small">
+                    Your skills cover about <strong>{d.coverage}%</strong> of the stack this job names.
+                  </p>
+                )
+              )}
+              {d.missingStack?.length > 0 && (
+                <div className="skills">
+                  <span className="muted small">Also asks for:</span>
+                  {d.missingStack.map((s) => <span key={s} className="chip chip-missing">{s}</span>)}
+                </div>
+              )}
               {d.missingCore?.length > 0 && (
-                <p className="muted small">Not mentioned: {d.missingCore.join(', ')}</p>
+                <p className="muted small">Your core skills it doesn't mention: {d.missingCore.join(', ')}</p>
               )}
             </section>
 

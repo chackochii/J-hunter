@@ -1,4 +1,5 @@
 import { greenhouse, lever, ashby } from './companyBoards.js';
+import { smartrecruiters, recruitee, workday } from './moreBoards.js';
 import { himalayas, remotive, remoteok, weworkremotely, jobicy, arbeitnow, hackernews } from './remoteBoards.js';
 import { adzuna, jooble, jsearch } from './keyedApis.js';
 import { linkedin, naukri, indeed, glassdoor } from './scraper.js';
@@ -11,6 +12,9 @@ export const SOURCES = [
   greenhouse,
   lever,
   ashby,
+  smartrecruiters,
+  recruitee,
+  workday,
   himalayas,
   remotive,
   remoteok,
@@ -46,3 +50,6 @@ export const PLANNED_SOURCES = [
   { key: 'cutshort', name: 'Cutshort', website: 'https://cutshort.io', note: 'India tech hiring platform; no public API. Phase 2 candidate.' },
   { key: 'hirist', name: 'Hirist.tech', website: 'https://www.hirist.tech', note: 'India tech job board; no public API. Phase 2 candidate.' },
 ];
+
+/** Connectors that read a list of companies' careers boards (the `companies` table), by key. */
+export const COMPANY_ATS = SOURCES.filter((s) => s.usesCompanies);

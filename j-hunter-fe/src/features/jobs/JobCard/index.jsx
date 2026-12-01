@@ -54,7 +54,7 @@ export function SalaryBadge({ job }) {
 export default function JobCard({ job, onOpen, onTrack, onHide, onUnhide }) {
   const elig = eligibilityBadge(job);
   const matched = job.scoreDetails?.matched || [];
-  const reasons = (job.scoreDetails?.reasons || []).filter((r) => !r.startsWith('Matches'));
+  const reasons = (job.scoreDetails?.reasons || []).filter((r) => !r.startsWith('Matches') && !r.startsWith('Scored on the title'));
   const status = job.application?.status;
 
   return (
@@ -84,6 +84,11 @@ export default function JobCard({ job, onOpen, onTrack, onHide, onUnhide }) {
           {elig && <span className={`badge badge-${elig.tone}`}>{elig.text}</span>}
           <SalaryBadge job={job} />
           {job.employmentType && <span className="badge badge-plain">{job.employmentType}</span>}
+          {job.scoreDetails?.titleOnly && (
+            <span className="badge badge-muted" title="The source gave no description, so the score comes from the title alone. Open the posting to see the full requirements.">
+              Scored on title only
+            </span>
+          )}
           <span className="badge badge-plain" title={job.postedAt ? `Posted ${new Date(job.postedAt).toLocaleString()}` : 'First seen'}>
             <Icon name="clock" size={12} /> {timeAgo(job.postedAt || job.firstSeenAt)}
           </span>

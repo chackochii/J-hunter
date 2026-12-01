@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Save to J-Hunter</title>
+    <link rel="stylesheet" href="popup.css" />
+  </head>
+  <body>
+    <header>
+      <img src="icons/icon32.png" alt="" width="20" height="20" />
+      <h1>Save to J-Hunter</h1>
+      <button id="toggle-settings" class="link" type="button">Settings</button>
+    </header>
+
+    <p id="status" class="status" role="status">Reading this page…</p>
+
+    <form id="job" hidden>
+      <label>Job title <input id="title" required maxlength="300" /></label>
+      <label>Company <input id="company" maxlength="200" /></label>
+      <label>Location <input id="location" maxlength="300" placeholder="City, India  ·  or Remote" /></label>
+      <label class="check"><input id="remote" type="checkbox" /> Remote job</label>
+      <p id="description-note" class="muted"></p>
+      <label class="check"><input id="track" type="checkbox" checked /> Also add to my tracker</label>
+      <div class="actions">
+        <button id="save" class="primary" type="submit">Save</button>
+        <button id="applied" type="button" title="Save it and mark it as applied in the tracker">Save as applied</button>
+      </div>
+    </form>
+
+    <div id="done" hidden>
+      <p id="done-text"></p>
+      <a id="done-link" class="primary button" target="_blank" rel="noopener">Open in J-Hunter</a>
+    </div>
+
+    <form id="settings" hidden>
+      <label>J-Hunter API address <input id="api-url" placeholder="http://localhost:5000/api" /></label>
+      <label>J-Hunter app address <input id="app-url" placeholder="http://localhost:5173" /></label>
+      <p class="muted">Both run on this computer. Change them only if you start J-Hunter on other ports.</p>
+      <div class="actions"><button class="primary" type="submit">Save settings</button></div>
+    </form>
+
+    <script src="popup.js"></script>
+  </body>
+</html>

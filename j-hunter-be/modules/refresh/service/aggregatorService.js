@@ -12,6 +12,7 @@ import { classify, isTechRole, indianCity } from '../../job/service/classify.js'
 import { buildScorer } from '../../job/service/scoring.js';
 import { rescoreAll } from '../../job/service/jobService.js';
 import { getProfile } from '../../profile/service/profileService.js';
+import { enabledCompaniesByAts } from '../../company/service/companyService.js';
 
 const { sequelize, Job, FetchRun, SourceState } = db;
 
@@ -52,7 +53,8 @@ export function normalizeJob(src, raw, now = Date.now()) {
   const title = cleanLine(raw.title, 300);
   const url = String(raw.url || '').trim();
   if (!title || !/^https?:\/\//i.test(url)) return null;
-  if (!isTechRole(title)) return null;
+  // Fetched jobs: developer roles only. A job you saved yourself (importService) is kept whatever it is.
+  if (!src.keepAllRoles && !isTechRole(title)) return null;
 
   const cls = classify({ ...raw, title });
   if (!cls) return null;
@@ -158,6 +160,8 @@ async function doRefresh(run, selected, force) {
   const scorer = buildScorer(profile);
   const keywords = (profile.searchKeywords || []).length ? profile.searchKeywords : ['Full Stack'];
   const states = new Map((await SourceState.findAll()).map((s) => [s.key, s]));
+  // Company careers boards read the companies that are switched on (Sources page).
+  const companies = selected.some((s) => s.usesCompanies) ? await enabledCompaniesByAts() : {};
   const perSource = {};
 
   const results = await settleLimit(selected, config.refresh.concurrency, async (src) => {
@@ -183,7 +187,7 @@ async function doRefresh(run, selected, force) {
         return [];
       }
 
-      const raws = await src.fetch({ keywords, profile });
+      const raws = await src.fetch({ keywords, profile, companies: src.usesCompanies ? companies[src.key] || [] : undefined });
       const kept = raws.map((r) => normalizeJob(src, r, now.getTime())).filter(Boolean);
       const ms = Date.now() - started;
       perSource[src.key] = {
@@ -282,6 +286,15 @@ async function doRefresh(run, selected, force) {
       },
     });
   }
+
+  // Jobs you saved from the browser aren't listed by any source, so they age out instead.
+  removed += await Job.destroy({
+    where: {
+      source: 'import',
+      lastSeenAt: { [Op.lt]: new Date(now.getTime() - config.jobs.maxAgeDays * DAY) },
+      id: { [Op.notIn]: sequelize.literal('(SELECT job_id FROM applications WHERE job_id IS NOT NULL)') },
+    },
+  });
 
   // Re-score everything so freshness points stay current.
   await rescoreAll(profile);

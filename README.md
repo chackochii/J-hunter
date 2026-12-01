@@ -1,31 +1,34 @@
 # J-Hunter
 
-A personal job-hunting app for a **MERN + Python/FastAPI developer (3 yrs)**. It collects developer jobs from 17 sources
-(job boards, APIs, crawlers for LinkedIn, Naukri, Indeed and Glassdoor, and 42 company careers pages), sorts them into
+A personal job-hunting app for a **MERN + Python/FastAPI developer (3 yrs)**. It collects developer jobs from 20 sources
+(job boards, APIs, crawlers for LinkedIn, Naukri, Indeed and Glassdoor, and 54 company careers pages), sorts them into
 three buckets, scores each one against your skills, and tracks your applications from "saved" to "offer".
 
-The project has two apps and an optional crawler service, following the same layout as the Prestige project:
+The project has two apps, an optional crawler service and an optional browser extension, following the same layout as
+the Prestige project:
 
 | Folder | What it is | Stack | Dev URL |
 |---|---|---|---|
 | **[j-hunter-be/](j-hunter-be/)** | Backend API, aggregator and scheduler | Node.js 20+ · Express 5 · PostgreSQL · Sequelize · node-cron | http://localhost:5000 |
 | **[j-hunter-fe/](j-hunter-fe/)** | Frontend single-page app | React 19 · Vite 8 · React Router 7 · axios | http://localhost:5173 |
 | **[scraper-service/](scraper-service/)** | Crawler for LinkedIn, Naukri, Indeed and Glassdoor (optional) | Python 3.11+ · FastAPI · JobSpy | http://127.0.0.1:5100 |
+| **[extension/](extension/)** | "Save to J-Hunter" browser extension (optional) | Chrome / Edge, Manifest V3 | – |
 
 ---
 
 ## Major features
 
-### 1. Job aggregation from 17 sources
-- **Company careers boards:** Greenhouse, Lever and Ashby boards of **42 companies hiring in India** (the original postings).
+### 1. Job aggregation from 20 sources
+- **Company careers boards:** Greenhouse, Lever, Ashby, SmartRecruiters, Recruitee and Workday boards of **54 companies
+  hiring in India** (the original postings). Add your own on the Sources page by pasting a careers-page URL (see 11).
 - **Remote job boards (no key needed):** Himalayas, Remotive, Remote OK, We Work Remotely, Jobicy, Arbeitnow and Hacker News
   "Who is hiring?".
 - **Crawlers (no key needed, unofficial):** **LinkedIn, Naukri, Indeed and Glassdoor**, read through the local
   [scraper-service](scraper-service/). They run logged-out searches built from your profile's search keywords, at low
   volume. These sites' terms forbid scraping, so this is off until you switch it on (`ENABLE_SCRAPERS=true`).
 - **Keyed APIs (free keys, switch on automatically):** Adzuna India, Jooble India and JSearch (Google for Jobs).
-- Each source has its own minimum interval (6 h for most, 12 h for Hacker News and the crawlers, 24 h for JSearch) to respect
-  the providers' limits.
+- Each source has its own minimum interval (6 h for most, 12 h for Hacker News, SmartRecruiters, Workday and the crawlers,
+  24 h for JSearch) to respect the providers' limits.
 - Full list, endpoints and terms: **[SOURCES.md](SOURCES.md)**.
 
 ### 2. Three job buckets
@@ -49,15 +52,25 @@ Every job is scored against your profile, and the card says why ("Matches React,
 
 | Part | Points | How |
 |---|---|---|
-| Skills | 50 | Core skills (★) count 3, ×1.3 when in the title; other skills count 1. Knows aliases (node/nodejs/node.js, mongo/mongoose, fast api…) |
+| Skills | 50 | 50 × *evidence* × *coverage*. **Evidence:** your skills the job names. Core skills (★) count 3, ×1.3 when in the title; other skills count 1; 9 points (three core skills) is full evidence. **Coverage:** the share of the job's stack that is on your list. A technology you don't list counts 3 when it's in the title, and 1 (languages, frameworks) or 0.5 (databases, cloud, tools) in the description. Knows aliases (node/nodejs/node.js, mongo/mongoose, fast api…) |
 | Role / title | 20 | A preferred title + a core skill in the title = 20; preferred title only = 14; generic "engineer/developer" = 8 |
 | Experience | 20 | Parses "3+ years", "2–5 yrs", "minimum 4 years". At or below your years = 20, +1 yr = 16, +2 = 9, more = 0. With no years given, uses title words (Senior / Lead / Staff / Junior / Intern) |
 | Freshness | 10 | ≤3 days 10 · ≤7 days 7 · ≤14 days 4 · ≤30 days 2 |
 | Bonus / penalty | +5 / −5 max | Preferred city (office jobs) / avoid-keywords (−5 in the title, −2 in the description only) |
 
-### 5. Editable profile
+So a job that names React, Node.js and MongoDB and nothing else gets the full 50, the same job that also wants Java,
+Spring Boot and Kafka gets about two thirds of it, and a Java job that mentions React once gets very little. The job's
+details list what it **also asks for**. **React Native** is its own skill and no longer counts as React. A job whose
+source gave no description is marked **Scored on title only**, and its coverage is capped at 75%.
+
+### 5. Editable profile, filled from your resume
 Skills (core or not), years of experience, preferred titles, search keywords, avoid-keywords, preferred cities, hide lists and
 the alert threshold. Saving the profile re-scores every job.
+
+**Fill from your resume:** upload a PDF or DOCX on the Profile page. J-Hunter reads the skills it knows (about 60
+technologies), your years of experience (the figure written in the resume, or else the work-history dates added up, with
+education left out) and your name, and you tick what to copy into the form. Nothing is saved until you press *Save
+profile*, and the file itself isn't stored.
 
 ### 6. Search and filters
 Free-text search, minimum score, posted within N days, source, on-site/hybrid, "open to India only", "new since last visit", and
@@ -92,8 +105,20 @@ clean-up.
 Every site and API with its endpoint, terms, interval, last run, errors and job counts, a **Fetch now** button per source, and the
 sources planned for phase 2. When the crawlers are on, a banner says if the scraper service isn't running or a site is paused.
 
-Phase 2 (job-alert email import, email digests, resume parsing, …) is planned in **[NEXT_PHASE.md](NEXT_PHASE.md)**. The current
-to-do list, with fixes and features in a suggested order, is **[pending.md](pending.md)**.
+### 11. Company careers boards you manage
+The **Company careers boards** section of the Sources page lists every company J-Hunter reads. Paste a company's
+careers-page URL (`boards.greenhouse.io/…`, `jobs.lever.co/…`, `jobs.ashbyhq.com/…`, `jobs.smartrecruiters.com/…`,
+`….recruitee.com`, `….wdN.myworkdayjobs.com/…`) and J-Hunter works out the board, checks it live, tells you how many of
+its open roles are in India or remote, and saves it. Switch a company off to stop reading it (its jobs are removed at
+once; tracked jobs stay), or remove one you added.
+
+### 12. "Save to J-Hunter" browser extension
+For jobs you find yourself. On a LinkedIn, Naukri or Indeed job page, click **Save to J-Hunter**: the job is scored like
+any other and added to your tracker. The toolbar button does the same on any job page, and lets you correct the title,
+company and location first. One job per click, started by you. Setup: **[extension/README.md](extension/README.md)**.
+
+The rest of phase 2 (job-alert email import, email digests, AI notes, …) is planned in **[NEXT_PHASE.md](NEXT_PHASE.md)**. The
+current to-do list, with fixes and features in a suggested order, is **[pending.md](pending.md)**.
 
 ---
 
@@ -143,7 +168,7 @@ if yours has another name (for the compose one, `j-hunter-db-1`).
 | j-hunter-be | `npm run refresh` | One-off refresh from the terminal (respects source intervals), prints a table |
 | j-hunter-be | `npm run refresh -- --force` | Fetch every source now, ignoring intervals |
 | j-hunter-be | `npm run refresh -- himalayas lever` | Refresh only the named sources |
-| j-hunter-be | `npm test` | Unit tests: scoring, salary conversion, classification, de-duplication, keyword rotation |
+| j-hunter-be | `npm test` | Unit tests: scoring, salary conversion, classification, de-duplication, keyword rotation, careers-board URLs, browser import, resume reading |
 | j-hunter-be | `npm run backup` | Save your profile, tracker cards and hidden jobs to `j-hunter-be/backups/jhunter-<date>.json` |
 | j-hunter-be | `npm run restore -- backups/<file>.json` | Put a backup back (jobs come back with the next refresh) |
 | j-hunter-fe | `npm run dev` | Vite dev server |
@@ -281,8 +306,8 @@ More detail (API, guardrails, the fixes on top of JobSpy) is in **[scraper-servi
 | `ENABLE_SCRAPERS` / `SCRAPER_SERVICE_URL` | false / – | Enables the LinkedIn, Naukri, Indeed and Glassdoor crawlers through scraper-service |
 | `SCRAPER_SITES` `SCRAPER_MAX_QUERIES` `SCRAPER_RESULTS_PER_QUERY` `SCRAPER_HOURS_OLD` `SCRAPER_INTERVAL_MINUTES` | all four / 3 / 20 / 72 / 720 | Crawler volume. See [scraper-service/README.md](scraper-service/README.md) |
 
-**Add a company:** if its careers page is on `boards.greenhouse.io/<slug>`, `jobs.lever.co/<slug>` or `jobs.ashbyhq.com/<slug>`,
-add `{ slug, name }` to `j-hunter-be/config/companies.js` and restart.
+**Add a company:** paste its careers-page URL into **Sources → Company careers boards**. No restart needed.
+(`j-hunter-be/config/companies.js` only holds the built-in list that seeds the `companies` table.)
 
 ### Frontend (`j-hunter-fe/.env`)
 
@@ -299,7 +324,8 @@ cron / Refresh button / CLI
         │
         ▼
 refresh/aggregatorService ── runs each source connector (4 at a time, each with its own min interval)
-        │          source/connectors/companyBoards.js   Greenhouse · Lever · Ashby
+        │          source/connectors/companyBoards.js   Greenhouse · Lever · Ashby          ┐ companies from the
+        │          source/connectors/moreBoards.js      SmartRecruiters · Recruitee · Workday ┘ `companies` table
         │          source/connectors/remoteBoards.js    Himalayas · Remotive · RemoteOK · WWR · Jobicy · Arbeitnow · HN
         │          source/connectors/keyedApis.js       Adzuna · Jooble · JSearch
         │          source/connectors/scraper.js         LinkedIn · Naukri · Indeed · Glassdoor ──► scraper-service (JobSpy)
@@ -310,6 +336,8 @@ de-duplicate (fingerprint) → score (job/service/scoring.js) → upsert into Po
         ▼
 remove stale jobs → re-score all (freshness changes daily; also fills the experience and LPA columns and applies the
 hide lists) → record the run (fetch_runs, source_states)
+
+browser extension ── POST /api/jobs/import ──► the same normalise → classify → score steps, for one job
 ```
 
 ### Database (PostgreSQL)
@@ -324,6 +352,7 @@ migration (see `config/migrate.js`).
 | `jobs` | One row per de-duplicated job: bucket, work mode, India eligibility, salary (+ `salary_min_lpa`/`salary_max_lpa`), `exp_min`/`exp_max`, description (sanitised HTML + text), score + reasons, `sources` (JSONB list of where it was seen), `hidden` + `hidden_reason` |
 | `applications` | Tracker cards (status, notes, dates, `follow_up_at`, timeline), with a snapshot of the job |
 | `profile` | Your skills, keywords, titles, cities, hide lists (`blocked_companies`, `hidden_title_words`), alert threshold, last-visit time |
+| `companies` | Companies whose careers boards are read: board (`ats`), id on that board (`slug`), name, `enabled`, `built_in` |
 | `source_states` | Last status / counts / error per source |
 | `fetch_runs` | History of refresh runs |
 | `schema_migrations` | Which migrations have run |
@@ -340,6 +369,10 @@ failure.
 | `PATCH /api/jobs/:id` | Hide: `{ hidden: true, reason, blockCompany?, hideTitleWord? }`. Unhide: `{ hidden: false, undoRules? }`. Returns what was added to the hide lists and how many other jobs it hid |
 | `GET /api/jobs/hidden-summary` | Hidden jobs per reason |
 | `POST /api/jobs/:id/track` | `{ status }`: create or move its tracker card |
+| `POST /api/jobs/import` | One job from the browser extension: `{ title, url, company?, location?, descriptionHtml?, remote?, salaryText?, track? }`. Returns the scored job and its tracker card |
+| `GET /api/companies` | The careers boards J-Hunter reads and every company, with its job count |
+| `POST /api/companies` | `{ url }` or `{ ats, slug }` (+ `name?`): checks the board live, then adds the company. Returns what the board has now |
+| `PATCH /api/companies/:id`, `DELETE /api/companies/:id` | `{ enabled?, name? }` · remove a company you added (built-in ones can only be switched off) |
 | `GET/POST /api/applications`, `PATCH/DELETE /api/applications/:id` | Tracker CRUD (`followUpAt` can be set or cleared) |
 | `GET /api/applications/reminders` | Due follow-ups and next steps |
 | `POST /api/applications/:id/follow-up` | `{ action: 'done' \| 'snooze' \| 'stop', days? }` |
@@ -348,6 +381,7 @@ failure.
 | `GET /api/refresh/status` | Progress of the running refresh |
 | `GET /api/stats` | Bucket counts, new-since-visit, alerts, due reminders, recent runs |
 | `GET/PUT /api/profile`, `POST /api/profile/seen` | Profile (PUT re-scores all jobs); mark everything as seen |
+| `POST /api/profile/resume` | Body = the resume file (PDF, DOCX or text, up to 5 MB). Returns suggested skills, years and name. Saves nothing |
 | `GET /health` | 200 when the database answers, 503 otherwise |
 
 ---
@@ -358,6 +392,7 @@ failure.
 J-hunter/
 ├─ README.md · SOURCES.md · NEXT_PHASE.md · pending.md · docker-compose.yml
 ├─ start-all.cmd · start-all.sh      start everything in the right order
+├─ extension/                        "Save to J-Hunter" browser extension — see extension/README.md
 │
 ├─ j-hunter-be/                      Express API (ES modules) — see j-hunter-be/README.md
 │  ├─ server.js · app.js             boot + graceful shutdown · middleware, /health, /api routes, errors
@@ -365,7 +400,7 @@ J-hunter/
 │  ├─ migrations/                    NNN-name.js schema changes, run once at start-up
 │  ├─ models/index.js                central model registry + associations
 │  ├─ modules/<name>/                controller/ · model/ · service/  (one folder per domain)
-│  │    job · application · profile · source (+ connectors/) · refresh · stats
+│  │    job · application · profile · company · source (+ connectors/) · refresh · stats
 │  ├─ routes/                        one router per module, mounted in routes/index.js
 │  ├─ middleware/errorHandler.js     turns service and DB errors into { success:false, message }
 │  ├─ utils/                         apiResponse, asyncHandler, httpError, logger, http, text, async
@@ -382,7 +417,7 @@ J-hunter/
       ├─ main.jsx · app.jsx          entry · providers + router
       ├─ routes/ · layouts/          route table · app shell (header + page)
       ├─ pages/                      Jobs · Tracker · Sources · Profile · NotFound
-      ├─ features/jobs/              JobCard, JobDrawer, HideMenu ("not interested because…")
+      ├─ features/                   jobs/ (JobCard, JobDrawer, HideMenu) · sources/CompanyManager · profile/ResumeImport
       ├─ components/                 Header, Icon, Modal, ScoreRing, TagInput
       ├─ providers/ · hooks/         StatsProvider, ToastProvider · useStats, useToast
       ├─ services/api/               axios client + one module per resource
@@ -406,5 +441,10 @@ J-hunter/
 - **`CERTIFICATE_VERIFY_FAILED`** in the scraper-service window: see "Company networks" in scraper-service/README.md.
 - **"Refresh" doesn't fetch anything**: sources fetched within their interval are skipped. Use **Sources → Fetch now** to force one.
 - **A job you expect is missing**: check the **Hidden** filter on the Jobs page. Your hide lists (Profile page) may match it.
+- **Scores changed after an update**: the skills part now measures how much of the job's stack you cover (see "Skill-match
+  score"). Add the technologies you can work with to your profile and the jobs that need them score higher.
+- **The extension says it can't reach J-Hunter**: start the backend. If it runs on another port, set it under *Settings*
+  in the extension's popup.
+- **"Couldn't find text in this file" on resume upload**: the PDF is a scan (images of text). Export a text PDF or a DOCX.
 - **The backend stops at start-up with a migration error**: the message names the file in `j-hunter-be/migrations/`. Nothing
   is half-applied (each migration runs in a transaction). Fix the cause (often database permissions) and start again.
