@@ -5,6 +5,7 @@ import { getHiddenSummary } from '@/services/api/jobsApi';
 import { HIDE_REASON_LABEL } from '@/constants/jobs';
 import { useToast } from '@/hooks/useToast';
 import { useStats } from '@/hooks/useStats';
+import { THEMES, useTheme } from '@/hooks/useTheme';
 import TagInput from '@/components/TagInput';
 import Icon from '@/components/Icon';
 import ResumeImport from '@/features/profile/ResumeImport';
@@ -48,6 +49,7 @@ function SkillsEditor({ skills, onChange }) {
 export default function ProfilePage() {
   const { toast } = useToast();
   const { bump, reload } = useStats();
+  const { choice: theme, setTheme } = useTheme();
   const [p, setP] = useState(null);
   const [saving, setSaving] = useState(false);
   const [dirty, setDirty] = useState(false);
@@ -75,6 +77,7 @@ export default function ProfilePage() {
     if (!Object.keys(patch).length) return;
     setP((x) => ({ ...x, ...patch }));
     setDirty(true);
+    toast('Copied into the form below. Review it, then press Save profile.', { tone: 'good' });
   };
 
   const save = async (e) => {
@@ -107,7 +110,7 @@ export default function ProfilePage() {
       </div>
 
       <form className="profile-form" onSubmit={save}>
-        <ResumeImport profile={p} onApply={applyResume} />
+        <div id="resume"><ResumeImport profile={p} onApply={applyResume} /></div>
 
         <section className="card">
           <div className="form-grid">
@@ -188,6 +191,20 @@ export default function ProfilePage() {
             <input type="range" min="30" max="95" step="5" value={p.alertMinScore} onChange={(e) => set('alertMinScore', Number(e.target.value))} />
           </label>
           <p className="muted small">The bell counts these. Turn on desktop notifications from the bell menu to get a pop-up after each auto-refresh.</p>
+        </section>
+
+        <section className="card" id="appearance">
+          <h2>Appearance</h2>
+          <p className="muted small">Light or dark mode. System follows your device. Saved on this device straight away; it isn't part of the profile.</p>
+          <div className="segmented" role="radiogroup" aria-label="Appearance">
+            {THEMES.map((t) => (
+              <button key={t} type="button" role="radio" aria-checked={theme === t} className={theme === t ? 'active' : ''} onClick={() => setTheme(t)}>
+                {t === 'light' && <Icon name="sun" size={15} />}
+                {t === 'dark' && <Icon name="moon" size={15} />}
+                {t[0].toUpperCase() + t.slice(1)}
+              </button>
+            ))}
+          </div>
         </section>
 
         <div className="sticky-save">

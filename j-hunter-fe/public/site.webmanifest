@@ -1,0 +1,14 @@
+{
+  "name": "J-Hunter",
+  "short_name": "J-Hunter",
+  "description": "Developer jobs from 23 sources, scored against your profile, with an application tracker.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f5f6fa",
+  "theme_color": "#4f46e5",
+  "icons": [
+    { "src": "/favicon.svg", "type": "image/svg+xml", "sizes": "any" },
+    { "src": "/apple-touch-icon.png", "type": "image/png", "sizes": "180x180" },
+    { "src": "/icon-512.png", "type": "image/png", "sizes": "512x512" }
+  ]
+}

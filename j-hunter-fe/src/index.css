@@ -1,63 +1,156 @@
-/* Design tokens (light + dark). Component and page styles live in styles/app.css. */
+/* Design tokens (light + dark). Component and page styles live in styles/app.css.
+ *
+ * The look: calm and monochrome. A soft grey-to-blue page, white cards, near-black pill buttons and
+ * navigation, light large type for the welcome line. Colour is kept for meaning: the J logo, match
+ * scores, verified postings, warnings.
+ */
 @import './styles/app.css';
 
 /* ------------------------------------------------------------------ tokens */
 :root {
-  --bg: #f5f6f3;
+  /* the page behind the cards */
+  --bg: #e9ebef;
+  --page-bg: linear-gradient(180deg, #eef0f3 0%, #e2e6ec 38%, #c9d1de 72%, #aebbd0 100%);
+  /* surfaces */
   --surface: #ffffff;
-  --surface-2: #f0f2ee;
-  --border: #e1e5df;
-  --border-strong: #cdd3cb;
-  --text: #18201c;
-  --muted: #5c6862;
-  --accent: #0f766e;
-  --accent-strong: #115e59;
-  --accent-soft: #e3f3ef;
+  --surface-2: #f3f4f6;
+  --surface-3: #e6e8ec;
+  --border: #e7e9ed;
+  --border-strong: #d3d7de;
+  /* text */
+  --text: #0e1014;
+  --muted: #6b717c;
+  /* primary: main buttons, the active tab, the selected card */
+  --ink: #0e1014;
+  --ink-hover: #2b2f36;
+  --on-ink: #ffffff;
+  /* a card under the pointer turns dark */
+  --card-hi-bg: #15171c;
+  --card-hi-text: #ffffff;
+  --card-hi-muted: #a2a7b1;
+  --card-hi-chip: #2a2d34;
+  /* accent: links, focus, small highlights */
+  --accent: #3d48d6;
+  --accent-strong: #2f38b4;
+  --accent-soft: #eceefe;
   --on-accent: #ffffff;
-  --great: #15803d;
-  --good: #0f766e;
-  --fair: #b45309;
-  --low: #8a948f;
-  --bad: #b42318;
-  --bad-soft: #fdecea;
-  --good-soft: #e6f5ea;
-  --warn-soft: #fdf3e2;
-  --new: #6d28d9;
-  --new-soft: #f1ebfd;
-  --shadow: 0 1px 2px rgb(16 24 20 / 0.06), 0 1px 1px rgb(16 24 20 / 0.03);
-  --shadow-lg: 0 18px 50px rgb(16 24 20 / 0.18);
-  --radius: 12px;
-  --radius-sm: 8px;
+  /* score tones and states */
+  --great: #10833f;
+  --good: #1d6fd6;
+  --fair: #b06500;
+  --low: #8a909b;
+  --bad: #cf2a2a;
+  --bad-soft: #fde8e8;
+  --good-soft: #e0f4e7;
+  --info-soft: #e5effc;
+  --warn-soft: #fff1d6;
+  --new: #7c3aed;
+  --new-soft: #f1e9fe;
+  --verified: #22b455;
+  --scrim: rgb(14 16 20 / 0.45);
+  /* depth and shape */
+  --shadow: 0 1px 2px rgb(14 16 20 / 0.04), 0 6px 18px rgb(14 16 20 / 0.05);
+  --shadow-lg: 0 24px 60px rgb(14 16 20 / 0.22);
+  --radius: 22px;
+  --radius-sm: 12px;
+  /* type */
   --font: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
-  --mono: ui-monospace, 'Cascadia Code', 'SF Mono', Consolas, monospace;
+  --display: var(--font);
+  --mono: ui-monospace, 'SF Mono', 'Cascadia Code', Consolas, monospace;
+  /* layout: the phone tab bar's height (0 on wide screens), and the notch / home-indicator insets */
+  --tabbar: 0px;
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
   color-scheme: light;
 }
 
+/* Dark colours: a soft charcoal rather than black, so cards stand apart from the page and text stays easy
+   on the eyes. Used when the device is dark and you haven't chosen Light, and whenever you choose Dark
+   (the switch in the header, or Profile → Appearance: hooks/useTheme.js sets <html data-theme>).
+   The two blocks must stay identical: CSS has no way to share one list between a media query and a selector. */
 @media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #0e1311;
-    --surface: #151b19;
-    --surface-2: #1b2320;
-    --border: #26302c;
-    --border-strong: #34403b;
-    --text: #e6ece9;
-    --muted: #96a39d;
-    --accent: #2bb3a3;
-    --accent-strong: #5fd3c4;
-    --accent-soft: #12302b;
-    --on-accent: #06201c;
-    --great: #4ade80;
-    --good: #2bb3a3;
-    --fair: #f0a33a;
-    --low: #6d7873;
-    --bad: #f87171;
-    --bad-soft: #3a1717;
-    --good-soft: #12301d;
-    --warn-soft: #3a2a10;
-    --new: #b79cff;
-    --new-soft: #2a2145;
-    --shadow: 0 1px 2px rgb(0 0 0 / 0.4);
-    --shadow-lg: 0 18px 50px rgb(0 0 0 / 0.55);
+  :root:not([data-theme='light']) {
+    --bg: #21252d;
+    --page-bg: linear-gradient(180deg, #21252d 0%, #262b35 45%, #2f384b 100%);
+    --surface: #2c313b;
+    --surface-2: #343a45;
+    --surface-3: #414855;
+    --border: #3b414d;
+    --border-strong: #535b6c;
+    --text: #eef0f4;
+    --muted: #b8bec9;
+    --ink: #eef0f4;
+    --ink-hover: #ffffff;
+    --on-ink: #21252d;
+    --card-hi-bg: #434c61;
+    --card-hi-text: #ffffff;
+    --card-hi-muted: #c3c9d4;
+    --card-hi-chip: #556078;
+    --accent: #9ea6ff;
+    --accent-strong: #c0c5ff;
+    --accent-soft: #353b6e;
+    --on-accent: #21252d;
+    --great: #4fd18a;
+    --good: #6fb0ff;
+    --fair: #f2b24d;
+    --low: #7d838f;
+    --bad: #ff8585;
+    --bad-soft: #522a2e;
+    --good-soft: #234332;
+    --info-soft: #253b5c;
+    --warn-soft: #4f3e20;
+    --new: #c09bff;
+    --new-soft: #40335f;
+    --verified: #3ccf6e;
+    --scrim: rgb(8 10 14 / 0.5);
+    --shadow: 0 1px 2px rgb(0 0 0 / 0.22), 0 6px 18px rgb(0 0 0 / 0.16);
+    --shadow-lg: 0 24px 60px rgb(0 0 0 / 0.45);
     color-scheme: dark;
   }
+}
+:root[data-theme='dark'] {
+  --bg: #21252d;
+  --page-bg: linear-gradient(180deg, #21252d 0%, #262b35 45%, #2f384b 100%);
+  --surface: #2c313b;
+  --surface-2: #343a45;
+  --surface-3: #414855;
+  --border: #3b414d;
+  --border-strong: #535b6c;
+  --text: #eef0f4;
+  --muted: #b8bec9;
+  --ink: #eef0f4;
+  --ink-hover: #ffffff;
+  --on-ink: #21252d;
+  --card-hi-bg: #434c61;
+  --card-hi-text: #ffffff;
+  --card-hi-muted: #c3c9d4;
+  --card-hi-chip: #556078;
+  --accent: #9ea6ff;
+  --accent-strong: #c0c5ff;
+  --accent-soft: #353b6e;
+  --on-accent: #21252d;
+  --great: #4fd18a;
+  --good: #6fb0ff;
+  --fair: #f2b24d;
+  --low: #7d838f;
+  --bad: #ff8585;
+  --bad-soft: #522a2e;
+  --good-soft: #234332;
+  --info-soft: #253b5c;
+  --warn-soft: #4f3e20;
+  --new: #c09bff;
+  --new-soft: #40335f;
+  --verified: #3ccf6e;
+  --scrim: rgb(8 10 14 / 0.5);
+  --shadow: 0 1px 2px rgb(0 0 0 / 0.22), 0 6px 18px rgb(0 0 0 / 0.16);
+  --shadow-lg: 0 24px 60px rgb(0 0 0 / 0.45);
+  color-scheme: dark;
+}
+:root[data-theme='light'] { color-scheme: light; }
+
+/* Phones: the navigation moves to a tab bar at the bottom. */
+@media (max-width: 720px) {
+  :root { --tabbar: 58px; }
 }

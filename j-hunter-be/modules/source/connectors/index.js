@@ -3,6 +3,7 @@ import { smartrecruiters, recruitee, workday } from './moreBoards.js';
 import { himalayas, remotive, remoteok, weworkremotely, jobicy, arbeitnow, hackernews } from './remoteBoards.js';
 import { adzuna, jooble, jsearch } from './keyedApis.js';
 import { linkedin, naukri, indeed, glassdoor } from './scraper.js';
+import { instahyre, cutshort, wellfound } from './indiaBoards.js';
 
 /**
  * Active source connectors. Order = priority when the same job appears on several sources
@@ -29,6 +30,9 @@ export const SOURCES = [
   naukri,
   indeed,
   glassdoor,
+  instahyre,
+  cutshort,
+  wellfound,
 ].map((s, priority) => ({
   requiresKey: false,
   envKeys: [],
@@ -42,13 +46,23 @@ export const SOURCES = [
 
 export const SOURCE_BY_KEY = Object.fromEntries(SOURCES.map((s) => [s.key, s]));
 
-/** Sites J-Hunter does NOT read yet (LinkedIn, Naukri, Indeed and Glassdoor are read by the crawlers above). */
+/**
+ * Sites J-Hunter does NOT read, and why. Jobs from them can still be saved with the browser extension
+ * (extension/), one at a time while you browse.
+ */
 export const PLANNED_SOURCES = [
-  { key: 'foundit', name: 'foundit (Monster India)', website: 'https://www.foundit.in', note: 'No public API. JobSpy has no foundit crawler yet. Add jobs you find there to the Tracker by hand.' },
-  { key: 'wellfound', name: 'Wellfound (AngelList Talent)', website: 'https://wellfound.com/jobs', note: 'Startup jobs; no public API. Phase 2 candidate.' },
-  { key: 'instahyre', name: 'Instahyre', website: 'https://www.instahyre.com', note: 'India tech hiring platform; no public API. Phase 2 candidate.' },
-  { key: 'cutshort', name: 'Cutshort', website: 'https://cutshort.io', note: 'India tech hiring platform; no public API. Phase 2 candidate.' },
-  { key: 'hirist', name: 'Hirist.tech', website: 'https://www.hirist.tech', note: 'India tech job board; no public API. Phase 2 candidate.' },
+  {
+    key: 'foundit',
+    name: 'foundit (Monster India)',
+    website: 'https://www.foundit.in',
+    note: "Its servers refuse every automated request (HTTP 403 from bot protection, even for robots.txt), and J-Hunter doesn't disguise itself to get past that. Save jobs from foundit with the browser extension.",
+  },
+  {
+    key: 'hirist',
+    name: 'Hirist.tech',
+    website: 'https://www.hirist.tech',
+    note: "Its public pages carry no jobs: the lists load in the browser from a private API, which J-Hunter doesn't call. Save jobs from Hirist with the browser extension.",
+  },
 ];
 
 /** Connectors that read a list of companies' careers boards (the `companies` table), by key. */

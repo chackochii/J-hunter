@@ -15,7 +15,9 @@ The J-Hunter backend must be running (`start-all.cmd`), because the extension se
 
 ## Use
 
-- **On LinkedIn, Naukri and Indeed job pages** a **Save to J-Hunter** button appears at the bottom right. One click saves
+- **On LinkedIn, Naukri, Indeed, foundit, Hirist, Instahyre, Cutshort and Wellfound job pages** a **Save to J-Hunter**
+  button appears at the bottom right. (foundit and Hirist are the way to get their jobs into J-Hunter: the backend
+  can't read those two sites.) One click saves
   the job and adds it to your tracker as *Saved*. The note that follows shows the match score and a link to the job in
   J-Hunter.
 - **On any page** click the toolbar button. The popup shows what it read (title, company, location, remote or not) so
@@ -36,7 +38,7 @@ Click **Settings** in the popup if J-Hunter runs on other ports. Defaults: API `
 | Permission | Why |
 |---|---|
 | `activeTab`, `scripting` | Read the page in the current tab when you click the toolbar button |
-| LinkedIn, Naukri and Indeed job pages | Show the on-page button there |
+| Job pages of LinkedIn, Naukri, Indeed, foundit, Hirist, Instahyre, Cutshort and Wellfound | Show the on-page button there |
 | `http://localhost`, `http://127.0.0.1` | Send the job to your J-Hunter backend |
 | `storage` | Remember the two addresses in Settings |
 

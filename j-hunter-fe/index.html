@@ -2,9 +2,30 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
+    <!-- The J mark: SVG where supported, with .ico / PNG fallbacks. All drawn from public/favicon.svg. -->
+    <link rel="icon" href="/favicon.ico" sizes="48x48" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
+    <link rel="manifest" href="/site.webmanifest" />
+    <!-- viewport-fit=cover: draw under the iPhone notch and home indicator; the CSS pads with safe-area insets -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" content="#eef0f3" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#21252d" media="(prefers-color-scheme: dark)" />
+    <!-- "Add to Home Screen" on iPhone: opens without Safari's bars -->
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="apple-mobile-web-app-title" content="J-Hunter" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <meta name="format-detection" content="telephone=no" />
+    <!-- Apply a saved Light / Dark choice before the first paint (see src/hooks/useTheme.js). -->
+    <script>
+      try {
+        var t = localStorage.getItem('jhunter-theme');
+        if (t === 'light' || t === 'dark') document.documentElement.setAttribute('data-theme', t);
+      } catch (e) {}
+    </script>
     <title>J-Hunter — job hunting, one place</title>
   </head>
   <body>

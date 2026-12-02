@@ -4,12 +4,15 @@ import helmet from 'helmet';
 import morgan from 'morgan';
 import routes from './routes/index.js';
 import errorHandler from './middleware/errorHandler.js';
+import { limits } from './middleware/rateLimiter.js';
 import { errorResponse } from './utils/apiResponse.js';
 import { sequelize } from './config/db.js';
 import { config } from './config/env.js';
 import logger from './utils/logger.js';
 
 const app = express();
+// Behind a reverse proxy (TRUST_PROXY), req.ip is the real client, which the rate limits count.
+app.set('trust proxy', config.trustProxy);
 
 // Security headers (helmet also removes X-Powered-By). The API serves JSON
 // only; the frontend (j-hunter-fe) is a separate app on another origin.
@@ -44,7 +47,9 @@ app.get('/health', async (req, res) => {
   }
 });
 
-app.use('/api', routes);
+// Every API request counts towards the per-client limit; costly endpoints have their own, lower ones
+// in their routers (middleware/rateLimiter.js).
+app.use('/api', limits.api, routes);
 
 app.use((req, res) => errorResponse(res, 'Route not found', 404));
 app.use(errorHandler);

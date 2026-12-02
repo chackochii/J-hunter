@@ -70,6 +70,28 @@ Tested on **27 Nov 2026** (one full run, before de-duplication):
 Together: 247 jobs kept → 187 after de-duplication (19 found on 2+ sites); 143 scored ≥ 60 and 99 scored ≥ 80 against the
 default profile. Each card links to the job on the original site.
 
+## 1c. India tech-hiring sites: Instahyre, Cutshort, Wellfound (unofficial, no key needed)
+
+Read by the backend itself (`j-hunter-be/modules/source/connectors/indiaBoards.js`), no service needed. On with the same
+switch as the crawlers, `ENABLE_SCRAPERS=true`; `INDIA_BOARD_SITES` chooses which. **None of them has a public jobs API and
+their terms don't permit automated collection**, so this is unofficial, personal use only, like section 1b. Guardrails:
+
+- **robots.txt first:** every page is checked against the site's robots.txt (re-read every 12 h; Crawl-delay honoured).
+  A disallowed page is never requested. A robots.txt that can't be read stops the site.
+- **Honest and logged out:** J-Hunter's own user agent (`J-Hunter/1.0 (personal job-search aggregator)`), no account,
+  no cookies, nothing that pretends to be a browser.
+- **Low volume:** each site at most every **12 h**, 3–4 pages per run, 3–4 s between requests.
+- **Back off:** HTTP 403 / 429 or a bot-check page stops that site for the run, with no retries and no attempt to get
+  past it.
+
+Tested on **2 Dec 2026** (one run each):
+
+| # | Source | What it reads | Buckets | Test run (fetched → kept) | Notes |
+|---|---|---|---|---|---|
+| 21 | **Instahyre** | `instahyre.com/api/v1/job_search?skills=<keyword>&years=<yours>` (the search its own site uses; robots.txt allows every path) for 3 keywords, then up to 20 job pages for their JobPosting data | India office, Remote India | 85 → 70 | Descriptions and dates come from the job pages. "Work From Home" jobs are remote in India. |
+| 22 | **Cutshort** | Public listing pages `cutshort.io/jobs/<skill>-jobs` (3 skills) and `/jobs/remote-<skill>-jobs`, 50 jobs each | India office, Remote India | 99 → 93 | Full descriptions, skills, salary in INR and experience range. No posting date (first-seen date is used). Pages exist for nodejs, reactjs, python, mern-stack…, not for "Full Stack", which is skipped. Cutshort's own public API and MCP are for recruiters, not job seekers. |
+| 23 | **Wellfound** | Public role pages `wellfound.com/role/l/<role>/india` and `/role/r/<role>` (remote), 3 per run | India office, Remote India, Remote intl | 91 → 54 | Title, company, places, remote policy, salary and years only: job pages are behind a Cloudflare check, so descriptions aren't read and these jobs are marked *Scored on title only*. |
+
 ## 2. Built in, switched on by a free API key
 
 These connectors are written to each provider's public documentation. **They have not been tested end-to-end** because no keys were available. Add the key to `j-hunter-be/.env`, restart, and check the Sources page after the first refresh.
@@ -80,15 +102,14 @@ These connectors are written to each provider's public documentation. **They hav
 | 12 | **Jooble India** | https://jooble.org/api/about | `JOOBLE_API_KEY` | Aggregates Naukri, Indeed, Shine, TimesJobs, company sites. The original site is shown as "Jooble · naukri.com" etc. |
 | 13 | **JSearch (Google for Jobs)** via RapidAPI | https://rapidapi.com/letscrape-6bRBa3QguO5/api/jsearch | `RAPIDAPI_KEY` | Google's job index. Each result names its publisher (**LinkedIn, Indeed, Naukri.com, Glassdoor**, foundit…) and links there. This is the ToS-safe alternative to the crawlers in section 1b. Free tier ≈ 200 requests/month, so J-Hunter runs it once a day with 4 queries. |
 
-## 3. Not connected: planned for phase 2
+## 3. Not connected
 
-None of these has a public jobs API or a crawler yet. See `NEXT_PHASE.md` for the options.
+Checked on 2 Dec 2026. Both can be read only by getting past the site's protection, which J-Hunter doesn't do.
 
 | Site | Why it's not connected | Coverage today |
 |---|---|---|
-| **foundit (Monster India)** | No public API, and JobSpy has no crawler for it. | Via Jooble / Adzuna if keys are added. Add jobs by hand on the Tracker page. |
-| **Wellfound (AngelList Talent)** | No public API. | Not yet. |
-| **Instahyre**, **Cutshort**, **Hirist.tech** | India tech platforms with no public API. | Not yet. |
+| **foundit (Monster India)** | Its servers answer every request from J-Hunter with HTTP 403 (Akamai bot protection), even for robots.txt. | The browser extension's button on foundit job pages; Jooble / Adzuna if keys are added. |
+| **Hirist.tech** | Its public pages carry no jobs: the lists load in the browser from a private API, which J-Hunter doesn't call. | The browser extension's button on Hirist job pages. |
 
 ## 4. Checked and not used
 
@@ -102,4 +123,4 @@ None of these has a public jobs API or a crawler yet. See `NEXT_PHASE.md` for th
 - Every job card shows **"via <source>"** linking to the original listing. When the same job is on several boards, all of them are listed.
 - **Open / Open & apply** always goes to the original posting URL, never a copy.
 - Links to sources use `rel="noopener"` without `nofollow`, as Remote OK requires.
-- Request rates per source: company boards, Himalayas, Remotive, Remote OK, WWR, Jobicy and Arbeitnow every **6 h**; Hacker News and the LinkedIn, Naukri, Indeed and Glassdoor crawlers every **12 h**; JSearch every **24 h**. The header's *Refresh* button respects these intervals. *Fetch now* on the Sources page overrides them, so use it sparingly, and especially rarely for the crawlers.
+- Request rates per source: company boards, Himalayas, Remotive, Remote OK, WWR, Jobicy and Arbeitnow every **6 h**; Hacker News, the LinkedIn, Naukri, Indeed and Glassdoor crawlers, and Instahyre, Cutshort and Wellfound every **12 h**; JSearch every **24 h**. The header's *Refresh* button respects these intervals. *Fetch now* on the Sources page overrides them, so use it sparingly, and especially rarely for the crawlers.

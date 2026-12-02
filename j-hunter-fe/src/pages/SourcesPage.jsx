@@ -179,9 +179,11 @@ export default function SourcesPage() {
             onFetch={(key) => triggerRefresh({ sources: [key], force: true })}
           />
 
-          <h2 className="section-title">Not connected yet: planned for phase 2</h2>
+          <h2 className="section-title">Not connected</h2>
           <p className="muted small">
-            These sites have no public API and no crawler yet. LinkedIn, Naukri, Indeed and Glassdoor are read by the crawler sources above (through <code>scraper-service</code>). Add jobs you find on the sites below to the Tracker by hand.
+            J-Hunter can't read these sites without getting past their protection, which it doesn't do. Save jobs from them
+            with the <strong>Save to J-Hunter</strong> browser extension (its button appears on their job pages), or add them
+            to the Tracker by hand.
           </p>
           <div className="planned-grid">
             {data.planned.map((p) => (
@@ -195,6 +197,7 @@ export default function SourcesPage() {
           {stats?.recentRuns?.length > 0 && (
             <>
               <h2 className="section-title">Recent refresh runs</h2>
+              <div className="table-scroll">
               <table className="runs">
                 <thead>
                   <tr><th>#</th><th>Started</th><th>Trigger</th><th>Status</th><th>Jobs kept</th><th>New</th><th>Strong new</th><th>Removed</th><th>Took</th></tr>
@@ -215,6 +218,7 @@ export default function SourcesPage() {
                   ))}
                 </tbody>
               </table>
+              </div>
             </>
           )}
         </>

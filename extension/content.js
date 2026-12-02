@@ -1,4 +1,5 @@
-// The "Save to J-Hunter" button on LinkedIn, Naukri and Indeed job pages. One click saves the job you
+// The "Save to J-Hunter" button on job pages of LinkedIn, Naukri, Indeed, foundit, Hirist, Instahyre, Cutshort
+// and Wellfound (manifest.json lists the pages). One click saves the job you
 // are looking at (and adds it to your tracker as Saved). Nothing is read or sent until you click.
 (() => {
   if (document.getElementById('jhunter-save')) return;
@@ -14,7 +15,7 @@
     const { hostname, pathname, search } = window.location;
     if (/linkedin\.com$/.test(hostname)) return /\/jobs\/view\//.test(pathname) || /[?&]currentJobId=\d+/.test(search);
     if (/indeed\.com$/.test(hostname)) return /\/viewjob/.test(pathname) || /[?&]vjk=/.test(search);
-    return true; // Naukri: the script only runs on job-listing pages
+    return true; // the other sites: the script only runs on their job pages
   };
 
   const show = (message, tone, link) => {

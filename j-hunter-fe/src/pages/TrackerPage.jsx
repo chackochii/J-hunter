@@ -142,6 +142,8 @@ export default function TrackerPage() {
   const [loading, setLoading] = useState(true);
   const [editing, setEditing] = useState(null); // application object, or {} for new
   const [dragOver, setDragOver] = useState(null);
+  // Phones show one column at a time, chosen from the status tabs.
+  const [column, setColumn] = useState('saved');
 
   const loadReminders = useCallback(() => listReminders().then(setReminders).catch(() => {}), []);
   const load = useCallback(async () => {
@@ -223,7 +225,7 @@ export default function TrackerPage() {
       <div className="page-head">
         <div>
           <h1>Application tracker</h1>
-          <p className="muted">Drag cards between columns. Save jobs from the Jobs page, or add ones you found elsewhere.</p>
+          <p className="muted">Move cards between stages as you go. Save jobs from the Jobs page, or add ones you found elsewhere.</p>
         </div>
         <button className="btn btn-primary" onClick={() => setEditing({})}>
           <Icon name="plus" size={15} /> Add job
@@ -235,13 +237,30 @@ export default function TrackerPage() {
       {loading ? (
         <div className="loading">Loading…</div>
       ) : (
+        <>
+        <div className="board-tabs" role="tablist" aria-label="Status">
+          {STATUSES.map((s) => (
+            <button
+              key={s.key}
+              type="button"
+              role="tab"
+              aria-selected={column === s.key}
+              className={`board-tab ${column === s.key ? 'active' : ''}`}
+              onClick={() => setColumn(s.key)}
+            >
+              <span className={`status-dot st-${s.key}`} />
+              {s.label}
+              <span className="column-count">{byStatus(s.key).length}</span>
+            </button>
+          ))}
+        </div>
         <div className="board">
           {STATUSES.map((s) => {
             const cards = byStatus(s.key);
             return (
               <section
                 key={s.key}
-                className={`column col-${s.key} ${dragOver === s.key ? 'drag-over' : ''}`}
+                className={`column col-${s.key} ${column === s.key ? 'is-current' : ''} ${dragOver === s.key ? 'drag-over' : ''}`}
                 onDragOver={(e) => { e.preventDefault(); setDragOver(s.key); }}
                 onDragLeave={(e) => !e.currentTarget.contains(e.relatedTarget) && setDragOver(null)}
                 onDrop={(e) => { e.preventDefault(); setDragOver(null); move(e.dataTransfer.getData('text/plain'), s.key); }}
@@ -290,14 +309,28 @@ export default function TrackerPage() {
                           Open posting <Icon name="external" size={12} />
                         </a>
                       )}
+                      {/* Touch screens can't drag a card: move it with this menu instead (hidden with a mouse). */}
+                      <select
+                        className="kanban-move"
+                        aria-label={`Move ${a.title} to another status`}
+                        value={a.status}
+                        onClick={(e) => e.stopPropagation()}
+                        onKeyDown={(e) => e.stopPropagation()}
+                        onChange={(e) => move(a.id, e.target.value)}
+                      >
+                        {STATUSES.map((st) => (
+                          <option key={st.key} value={st.key}>{st.key === a.status ? `Status: ${st.label}` : `Move to ${st.label}`}</option>
+                        ))}
+                      </select>
                     </div>
                   ))}
-                  {cards.length === 0 && <p className="column-empty">Drop here</p>}
+                  {cards.length === 0 && <p className="column-empty">No cards here yet</p>}
                 </div>
               </section>
             );
           })}
         </div>
+        </>
       )}
 
       {editing && <ApplicationForm initial={editing} onSave={save} onDelete={remove} onClose={() => setEditing(null)} />}

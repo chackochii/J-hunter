@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { readResume } from '@/services/api/profileApi';
 import { useToast } from '@/hooks/useToast';
 import Icon from '@/components/Icon';
@@ -8,11 +8,15 @@ const yrs = (n) => `${n} ${n === 1 ? 'year' : 'years'}`;
 const monthYear = (ym) => new Date(`${ym}-01T00:00:00`).toLocaleDateString(undefined, { month: 'short', year: 'numeric' });
 
 /**
- * Upload a resume and pick what to copy into the profile form. The file is read by the backend and
- * not stored. `onApply(patch)` receives { name?, yearsExperience?, skills? }; nothing is saved until
- * the profile itself is saved.
+ * Upload a resume and pick what to copy into the profile. The file is read by the backend and not
+ * stored. `onApply(patch)` receives { name?, yearsExperience?, skills? }: the Profile page copies it
+ * into its form; the Jobs page's CV card saves it straight away.
+ *
+ *   initialFile  a file chosen elsewhere (the Jobs page's drop zone): read it at once
+ *   bare         no card or upload button around the suggestions (inside a dialog)
+ *   applyLabel   the apply button's text; onDiscard is called by Discard
  */
-export default function ResumeImport({ profile, onApply }) {
+export default function ResumeImport({ profile, onApply, initialFile = null, bare = false, applyLabel, onDiscard }) {
   const { toast } = useToast();
   const fileRef = useRef(null);
   const [reading, setReading] = useState(false);
@@ -23,10 +27,13 @@ export default function ResumeImport({ profile, onApply }) {
   const [takeName, setTakeName] = useState(false);
   const [takeYears, setTakeYears] = useState(false);
 
-  const choose = async (e) => {
+  const choose = (e) => {
     const file = e.target.files?.[0];
     e.target.value = ''; // so the same file can be chosen again
-    if (!file) return;
+    if (file) readFile(file);
+  };
+
+  async function readFile(file) {
     if (file.size > MAX_BYTES) {
       toast('That file is larger than 5 MB.', { tone: 'bad' });
       return;
@@ -43,10 +50,21 @@ export default function ResumeImport({ profile, onApply }) {
       setTakeYears(res.years.suggested !== null && res.years.suggested !== Number(profile.yearsExperience));
     } catch (err) {
       toast(err.message, { tone: 'bad', duration: 8000 });
+      if (bare) onDiscard?.(); // nothing to show in the dialog
     } finally {
       setReading(false);
     }
-  };
+  }
+
+  // A file handed over by the Jobs page: read it once, when this opens.
+  const started = useRef(false);
+  useEffect(() => {
+    if (initialFile && !started.current) {
+      started.current = true;
+      readFile(initialFile);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [initialFile]);
 
   const fresh = result?.skills.filter((s) => !s.inProfile) || [];
   const known = result?.skills.filter((s) => s.inProfile) || [];
@@ -60,11 +78,17 @@ export default function ResumeImport({ profile, onApply }) {
     if (chosen.length) patch.skills = [...profile.skills, ...chosen.map((s) => ({ name: s.name, core: Boolean(core[s.name]) }))];
     onApply(patch);
     setResult(null);
-    toast('Copied into the form below. Review it, then press Save profile.', { tone: 'good' });
+  };
+
+  const discard = () => {
+    setResult(null);
+    onDiscard?.();
   };
 
   return (
-    <section className="card resume-import">
+    <section className={bare ? 'resume-import bare' : 'card resume-import'}>
+      {bare && reading && <p className="muted">Reading your CV…</p>}
+      {!bare && (
       <div className="resume-head">
         <div>
           <h2>Fill from your resume</h2>
@@ -78,6 +102,7 @@ export default function ResumeImport({ profile, onApply }) {
           <Icon name="plus" size={14} /> {reading ? 'Reading…' : result ? 'Choose another file' : 'Upload resume'}
         </button>
       </div>
+      )}
 
       {result && (
         <div className="resume-result">
@@ -144,9 +169,9 @@ export default function ResumeImport({ profile, onApply }) {
 
           <div className="resume-actions">
             <button type="button" className="btn btn-primary" disabled={nothing} onClick={apply}>
-              Copy {chosen.length > 0 ? `${chosen.length} ${chosen.length === 1 ? 'skill' : 'skills'}` : 'selected'} into the form
+              {applyLabel || `Copy ${chosen.length > 0 ? `${chosen.length} ${chosen.length === 1 ? 'skill' : 'skills'}` : 'selected'} into the form`}
             </button>
-            <button type="button" className="btn btn-ghost" onClick={() => setResult(null)}>Discard</button>
+            <button type="button" className="btn btn-ghost" onClick={discard}>Discard</button>
           </div>
         </div>
       )}

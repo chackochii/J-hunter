@@ -21,6 +21,10 @@ repeating them.
 | Database | ✅ Docker container `jhunter-db` on port 5437, schema changes through migrations |
 | Batch 1 (30 Nov): fixes 2.1–2.7, experience + salary filters, reminders, hide reasons, migrations, tests, backup | ✅ Done |
 | Batch 2 (1 Dec): scoring accuracy, 3 more careers boards + company manager, resume upload, browser extension | ✅ Done (the extension still needs a try on the live sites, see 2.10) |
+| New design + phone layout (1 Dec): modern app look (indigo accent, search hero, quick filters, split view on wide screens), bottom tab bar, sheets, full-screen job view on phones | ✅ Done. Checked in an emulated iPhone 13 / 15 viewport; not yet on a real phone (see 2.12) |
+| Instahyre, Cutshort, Wellfound (2 Dec) | ✅ Connected (unofficial, robots.txt checked). foundit and Hirist can't be read; the extension covers them |
+| PM2 server setup + API rate limits (2 Dec) | ✅ Done: `start-server.cmd` / `.sh`, tested start → stop → restart; limits on every `/api` request |
+| UI refresh (2 Dec): monochrome look, welcome line, labelled search bar, CV card + filters column, job card grid | ✅ Done. Checked at 1440 / 900 / 393 / 390 px, light and dark |
 | Login, deployment, email import, digest, AI | ❌ Not started (see below) |
 
 ---
@@ -68,6 +72,14 @@ repeating them.
       and save one job from each site. The import API and the page reader were tested, but against test pages, not the
       live sites, so the three sites' page elements in `extension/extract.js` (`SITES`) may need adjusting. The popup
       lets you correct any field meanwhile.
+- [ ] **2.12 Try the new design on your iPhone** · S. `npm run dev:phone` in `j-hunter-fe`, open the *Network* address
+      in Safari (README → "Works on your iPhone"). It was checked at 390 and 393 px in a desktop browser's phone
+      emulation, which doesn't reproduce everything Safari does (the notch and home-indicator spacing, the keyboard
+      pushing sheets up, rubber-band scrolling). Report anything that looks off.
+- [ ] **2.13 Try the extension on foundit and Hirist** · S. Its button now appears on their job pages
+      (`foundit.in/job/…`, `hirist.tech/j/…`, plus Instahyre, Cutshort and Wellfound). Those address patterns weren't
+      checked against the live sites (foundit refuses automated requests), so if no button shows, use the toolbar popup
+      and tell me the page address.
 - [ ] **2.11 Workable boards** · parked. Its public widget API returned no jobs for every company tried (1 Dec), so there
       is no Workable connector.
 
@@ -142,6 +154,8 @@ be built without anything from you.
       transaction, recorded in `schema_migrations`. How to add one: `j-hunter-be/README.md` → "Changing the schema".
 - [ ] **4.3 Login** · M. Needed before any deployment.
 - [ ] **4.4 Deployment** · M. Dockerfile + compose, or Render/Railway + Neon/Supabase. Keep the crawler local.
+      *Started 2 Dec:* `start-server` runs everything under PM2 on one machine, and the API has rate limits. Still
+      needed before the internet: login (4.3), HTTPS (a reverse proxy such as Caddy, with `TRUST_PROXY=1`).
 - [ ] **4.5 Monitoring** · S. Alert when a source fails 3 runs in a row; structured logs.
 
 ---

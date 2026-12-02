@@ -113,6 +113,25 @@ export const config = {
     intervalMinutes: Math.max(int(env.SCRAPER_INTERVAL_MINUTES, 720), 360),
   },
 
+  // Instahyre, Cutshort and Wellfound: their public job pages, read directly (connectors/indiaBoards.js).
+  // Unofficial like the crawlers above, so they are on only with ENABLE_SCRAPERS=true.
+  indiaBoards: {
+    sites: (env.INDIA_BOARD_SITES || 'instahyre,cutshort,wellfound')
+      .split(',')
+      .map((s) => s.trim().toLowerCase())
+      .filter(Boolean),
+    // Never more often than every 6 hours per site.
+    intervalMinutes: Math.max(int(env.INDIA_BOARD_INTERVAL_MINUTES, 720), 360),
+  },
+
+  // API rate limits (middleware/rateLimiter.js). TRUST_PROXY: set when a reverse proxy sits in front
+  // (e.g. 1 = one proxy hop), so limits count the real client's address instead of the proxy's.
+  rateLimit: {
+    enabled: bool(env.RATE_LIMIT_ENABLED, true),
+    perMinute: Math.max(int(env.RATE_LIMIT_PER_MINUTE, 300), 10),
+  },
+  trustProxy: /^\d+$/.test(env.TRUST_PROXY || '') ? Number(env.TRUST_PROXY) : env.TRUST_PROXY === 'true' ? 1 : env.TRUST_PROXY || false,
+
   userAgent: env.HTTP_USER_AGENT || 'J-Hunter/1.0 (personal job-search aggregator)',
   // 'on' | 'off' (USE_SYSTEM_CA=false) | 'unsupported' (Node too old) | 'failed: …'
   systemCa,

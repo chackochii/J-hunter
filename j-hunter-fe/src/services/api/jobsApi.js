@@ -3,7 +3,7 @@
 import { apiClient, cleanParams, unwrap, unwrapList } from './client';
 
 /**
- * params: { market, q, minScore, workMode, source, indiaEligibleOnly, postedWithinDays, newOnly,
+ * params: { market, q, loc, minScore, workMode, source, indiaEligibleOnly, postedWithinDays, newOnly,
  *           experience: 'fits' | 'fits_stated', minSalaryLpa, onlyHidden,
  *           sort: 'score' | 'date' | 'new', page, limit }
  * → { items, total, page, pageSize, pages, counts, lastVisitAt }

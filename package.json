@@ -1,0 +1,21 @@
+{
+  "name": "j-hunter",
+  "private": true,
+  "version": "1.0.0",
+  "description": "J-Hunter: runs the backend, frontend and crawler together as a server under PM2 (see README → Running as a server)",
+  "type": "module",
+  "scripts": {
+    "start": "node scripts/server.mjs start",
+    "stop": "node scripts/server.mjs stop",
+    "restart": "node scripts/server.mjs restart",
+    "status": "node scripts/server.mjs status",
+    "logs": "node scripts/server.mjs logs",
+    "delete": "node scripts/server.mjs delete"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "pm2": "^7.1.2"
+  }
+}

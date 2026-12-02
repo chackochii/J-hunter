@@ -1,0 +1,3 @@
+# root: PM2 (installed by start-server) and its logs
+node_modules/
+logs/

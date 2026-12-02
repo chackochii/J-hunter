@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { getJob } from '@/services/api/jobsApi';
 import Icon from '@/components/Icon';
 import ScoreRing from '@/components/ScoreRing';
@@ -14,7 +14,13 @@ const PARTS = [
   ['freshness', 'Freshness', 10],
 ];
 
-export default function JobDrawer({ jobId, onClose, onTrack, onHide }) {
+/**
+ * A job's details. `variant="drawer"` (default) slides over the page and closes on Escape or a click
+ * outside; `variant="pane"` sits next to the list in the split view.
+ */
+export default function JobDrawer({ jobId, onClose, onTrack, onHide, variant = 'drawer' }) {
+  const pane = variant === 'pane';
+  const scroller = useRef(null);
   const [job, setJob] = useState(null);
   const [error, setError] = useState(null);
 
@@ -22,14 +28,15 @@ export default function JobDrawer({ jobId, onClose, onTrack, onHide }) {
     let alive = true;
     setJob(null);
     setError(null);
+    if (scroller.current) scroller.current.scrollTop = 0;
     getJob(jobId).then((j) => alive && setJob(j)).catch((e) => alive && setError(e.message));
-    const onKey = (e) => e.key === 'Escape' && onClose();
+    const onKey = (e) => e.key === 'Escape' && !pane && onClose();
     window.addEventListener('keydown', onKey);
     return () => {
       alive = false;
       window.removeEventListener('keydown', onKey);
     };
-  }, [jobId, onClose]);
+  }, [jobId, onClose, pane]);
 
   const d = job?.scoreDetails || {};
   const elig = job && eligibilityBadge(job);
@@ -41,9 +48,15 @@ export default function JobDrawer({ jobId, onClose, onTrack, onHide }) {
   };
 
   return (
-    <div className="drawer-backdrop" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <aside className="drawer" role="dialog" aria-modal="true" aria-label="Job details">
-        <button className="drawer-close" onClick={onClose} aria-label="Close"><Icon name="x" size={18} /></button>
+    <div className={pane ? 'drawer-pane-wrap' : 'drawer-backdrop'} onMouseDown={(e) => !pane && e.target === e.currentTarget && onClose()}>
+      <aside
+        ref={scroller}
+        className={`drawer ${pane ? 'drawer-pane' : ''}`}
+        role={pane ? 'region' : 'dialog'}
+        aria-modal={pane ? undefined : 'true'}
+        aria-label="Job details"
+      >
+        {!pane && <button className="drawer-close" onClick={onClose} aria-label="Close"><Icon name="x" size={18} /></button>}
         {error && <p className="error">{error}</p>}
         {!job && !error && <div className="loading">Loading…</div>}
         {job && (

@@ -1,6 +1,8 @@
+<img src="j-hunter-fe/public/favicon.svg" alt="J-Hunter" width="72" />
+
 # J-Hunter
 
-A personal job-hunting app for a **MERN + Python/FastAPI developer (3 yrs)**. It collects developer jobs from 20 sources
+A personal job-hunting app for a **MERN + Python/FastAPI developer (3 yrs)**. It collects developer jobs from 23 sources
 (job boards, APIs, crawlers for LinkedIn, Naukri, Indeed and Glassdoor, and 54 company careers pages), sorts them into
 three buckets, scores each one against your skills, and tracks your applications from "saved" to "offer".
 
@@ -18,7 +20,7 @@ the Prestige project:
 
 ## Major features
 
-### 1. Job aggregation from 20 sources
+### 1. Job aggregation from 23 sources
 - **Company careers boards:** Greenhouse, Lever, Ashby, SmartRecruiters, Recruitee and Workday boards of **54 companies
   hiring in India** (the original postings). Add your own on the Sources page by pasting a careers-page URL (see 11).
 - **Remote job boards (no key needed):** Himalayas, Remotive, Remote OK, We Work Remotely, Jobicy, Arbeitnow and Hacker News
@@ -26,9 +28,14 @@ the Prestige project:
 - **Crawlers (no key needed, unofficial):** **LinkedIn, Naukri, Indeed and Glassdoor**, read through the local
   [scraper-service](scraper-service/). They run logged-out searches built from your profile's search keywords, at low
   volume. These sites' terms forbid scraping, so this is off until you switch it on (`ENABLE_SCRAPERS=true`).
+- **India tech-hiring sites (unofficial, same switch):** **Instahyre, Cutshort and Wellfound**, read by the backend
+  itself from their public job pages: only pages their robots.txt allows, logged out, with J-Hunter's own user agent,
+  a few pages every 12 h. A block or bot check stops that site until the next run. Wellfound jobs come without a
+  description (its job pages are behind a bot check, so they aren't read). **foundit** and **Hirist** can't be read this
+  way; save their jobs with the browser extension, whose button now appears on their job pages too.
 - **Keyed APIs (free keys, switch on automatically):** Adzuna India, Jooble India and JSearch (Google for Jobs).
-- Each source has its own minimum interval (6 h for most, 12 h for Hacker News, SmartRecruiters, Workday and the crawlers,
-  24 h for JSearch) to respect the providers' limits.
+- Each source has its own minimum interval (6 h for most, 12 h for Hacker News, SmartRecruiters, Workday, the crawlers
+  and the India tech-hiring sites, 24 h for JSearch) to respect the providers' limits.
 - Full list, endpoints and terms: **[SOURCES.md](SOURCES.md)**.
 
 ### 2. Three job buckets
@@ -81,6 +88,17 @@ sorting by score, date or newest. Also:
 
 Filters and the open job live in the URL, so any view can be bookmarked or shared.
 
+The Jobs page opens with **"Welcome back, <your name>"** and your numbers (new matches since your last visit, strong
+matches, jobs in your tracker), then a **search bar** with labelled fields: job title / keywords, location (`loc`,
+matched against the job's location only), experience, and where (the three buckets, with counts). Below it, on wide
+screens, the left column has **Match jobs to your CV** (drop, click or paste a PDF / DOCX: the skills, years and name it
+finds can be added to your profile in one step, which re-scores every job) and the **Filters** card (match score,
+posted, a minimum-salary slider, source, work schedule, new / hidden). The jobs are **cards in a grid**: logo, posting
+date, hide and save buttons; company (a green check when it is the company's own careers-page posting), title, place,
+work mode, years asked, salary; the match score, how many of your skills it names, and **Details**. The card under the
+pointer turns dark. Below 1100 px the filters open as a sheet from a **Filters** button, and the CV card stays on the
+Profile page.
+
 ### 7. Hide with a reason ("not interested because…")
 **Hide** asks why: too senior, wrong tech stack, location, company, or something else. "Wrong tech stack" can also hide every
 job with a word in the title (it suggests one, e.g. *React Native* or *.NET*), and "Company" every job from that company, now
@@ -103,7 +121,7 @@ clean-up.
 
 ### 10. Sources page
 Every site and API with its endpoint, terms, interval, last run, errors and job counts, a **Fetch now** button per source, and the
-sources planned for phase 2. When the crawlers are on, a banner says if the scraper service isn't running or a site is paused.
+sites that aren't connected and why. When the crawlers are on, a banner says if the scraper service isn't running or a site is paused.
 
 ### 11. Company careers boards you manage
 The **Company careers boards** section of the Sources page lists every company J-Hunter reads. Paste a company's
@@ -116,6 +134,26 @@ once; tracked jobs stay), or remove one you added.
 For jobs you find yourself. On a LinkedIn, Naukri or Indeed job page, click **Save to J-Hunter**: the job is scored like
 any other and added to your tracker. The toolbar button does the same on any job page, and lets you correct the title,
 company and location first. One job per click, started by you. Setup: **[extension/README.md](extension/README.md)**.
+
+### 13. Light and dark mode
+The **sun / moon button in the top bar** switches between light and dark on every page, and the choice is remembered
+on that device. **Profile → Appearance** has the three options: *System* (follow the device), *Light*, *Dark*.
+
+### 14. Works on your iPhone
+The whole app is laid out for phones, built and checked at 390 px (iPhone 13) and 393 px (iPhone 15), light and dark:
+- navigation is a **tab bar at the bottom**; the search hero runs edge to edge with the three buckets as tabs, and
+  the quick filters scroll sideways;
+- **filters**, the **hide menu** and the tracker's add/edit form open as **sheets from the bottom**;
+- a job opens **full screen**, with *Open & apply*, *Save*, *Mark applied* and *Hide* pinned above the home indicator;
+- the tracker shows **one stage at a time** (tabs across the top), and each card has a **Move to…** menu, because cards
+  can't be dragged on a touch screen;
+- tap targets are 40–48 px, form text is 16 px (so Safari doesn't zoom in), and the layout keeps clear of the notch
+  and the home indicator.
+
+**To open it on your phone** (same Wi-Fi as this computer): run `npm run dev:phone` in `j-hunter-fe` instead of
+`npm run dev`, and open the *Network* address it prints (for example `http://192.168.1.20:5173`) in Safari. Then
+*Share → Add to Home Screen* gives it an icon and opens it without Safari's bars. Only do this on a network you trust:
+there is no login yet, so anyone on that Wi-Fi who has the address can open it.
 
 The rest of phase 2 (job-alert email import, email digests, AI notes, …) is planned in **[NEXT_PHASE.md](NEXT_PHASE.md)**. The
 current to-do list, with fixes and features in a suggested order, is **[pending.md](pending.md)**.
@@ -168,15 +206,61 @@ if yours has another name (for the compose one, `j-hunter-db-1`).
 | j-hunter-be | `npm run refresh` | One-off refresh from the terminal (respects source intervals), prints a table |
 | j-hunter-be | `npm run refresh -- --force` | Fetch every source now, ignoring intervals |
 | j-hunter-be | `npm run refresh -- himalayas lever` | Refresh only the named sources |
-| j-hunter-be | `npm test` | Unit tests: scoring, salary conversion, classification, de-duplication, keyword rotation, careers-board URLs, browser import, resume reading |
+| j-hunter-be | `npm test` | Unit tests: scoring, salary conversion, classification, de-duplication, keyword rotation, careers-board URLs, browser import, resume reading, the India-site connectors and robots.txt rules, rate limits |
 | j-hunter-be | `npm run backup` | Save your profile, tracker cards and hidden jobs to `j-hunter-be/backups/jhunter-<date>.json` |
 | j-hunter-be | `npm run restore -- backups/<file>.json` | Put a backup back (jobs come back with the next refresh) |
 | j-hunter-fe | `npm run dev` | Vite dev server |
+| j-hunter-fe | `npm run dev:phone` | The same, also reachable from a phone on the same Wi-Fi (prints a *Network* address) |
 | j-hunter-fe | `npm run build` / `npm run preview` | Production build into `dist/` / serve that build locally |
 | j-hunter-fe | `npm run lint` | ESLint |
-| J-hunter (root) | `.\start-all.cmd` · macOS/Linux `./start-all.sh` | Start everything (database container, crawler, backend, frontend) |
+| J-hunter (root) | `.\start-all.cmd` · macOS/Linux `./start-all.sh` | Start everything for **development** (database container, crawler, backend, frontend), each in a window |
+| J-hunter (root) | `.\start-server.cmd` · macOS/Linux `./start-server.sh` | Run everything as a **server under PM2** (see "Running as a server") |
+| J-hunter (root) | `.\stop-server.cmd` · `npm run status` · `npm run logs` · `npm run restart` | Stop, list, follow the logs of, or restart the PM2 processes |
 | J-hunter (root) | `.\scraper-service\start.cmd` · macOS/Linux `./scraper-service/start.sh` | Crawler service on http://127.0.0.1:5100 (see below) |
 | scraper-service | `.venv\Scripts\python -m unittest` (macOS/Linux `.venv/bin/python`) | Crawler unit tests |
+
+### Running as a server (PM2)
+
+For leaving J-Hunter running in the background (on this computer or a small server), instead of the windows that
+`start-all` opens. From the `J-hunter` folder:
+
+```powershell
+.\start-server.cmd          # macOS / Linux: ./start-server.sh
+```
+
+It checks Node, installs PM2 into this folder (once, nothing global) and any missing packages, starts the database
+container (Docker, if you use one), sets up scraper-service's Python environment when `ENABLE_SCRAPERS=true`, builds the
+frontend, checks the ports are free, then starts these PM2 processes and waits until they answer:
+
+| PM2 process | What | Address |
+|---|---|---|
+| `jhunter-scraper` | scraper-service, only when `ENABLE_SCRAPERS=true` (started first: the API refreshes as soon as it starts) | http://127.0.0.1:5100 |
+| `jhunter-api` | the backend, in production mode, with its scheduled refreshes | http://localhost:5000 |
+| `jhunter-web` | the frontend's production build (`vite preview`), forwarding `/api` to the backend | **http://localhost:4173** |
+
+They keep running after the window closes, PM2 restarts any that crash (with growing pauses), and the logs go to
+`J-hunter/logs/`. Run `start-server` again after changing the code: it rebuilds and reloads.
+
+| From the `J-hunter` folder | Does |
+|---|---|
+| `.\stop-server.cmd` (`./stop-server.sh`, `npm run stop`) | Stop them (the database container keeps running) |
+| `npm run status` | List them with memory, restarts and uptime |
+| `npm run logs` | Follow their logs (Ctrl+C leaves; they keep running) |
+| `npm run restart` | Restart them with the settings they were started with |
+| `npm run delete` | Stop them and remove them from PM2 |
+| `start-server.cmd --no-build` / `--force` | Skip the frontend build / start even if a port is taken |
+
+**Settings** when starting (environment variables): `JHUNTER_WEB_PORT` (4173), `JHUNTER_API_PORT` (`PORT` in
+`j-hunter-be/.env`, else 5000), `SCRAPER_PORT` (5100), `JHUNTER_WEB_HOST=0.0.0.0` to open it to phones on your Wi-Fi
+(no login yet: trusted networks only). In PowerShell: `$env:JHUNTER_WEB_PORT=8080; .\start-server.cmd`. Everything
+else stays in `j-hunter-be/.env`.
+
+**Busy ports:** the development setup (`start-all`, `npm run dev`) uses the same API port 5000, so stop it first;
+start-server says which port is taken instead of starting a process that would crash-loop.
+
+**Start at boot:** on Linux / macOS run `npx pm2 startup` once in this folder and follow the command it prints;
+start-server already saves the process list (`pm2 save`). On Windows, PM2 has no boot service of its own: add a Task
+Scheduler task *At log on* that runs `start-server.cmd --no-build` from this folder.
 
 ### Deploying
 
@@ -299,11 +383,14 @@ More detail (API, guardrails, the fixes on top of JobSpy) is in **[scraper-servi
 | `JOB_MAX_AGE_DAYS` | 45 | Ignore older aggregator-board postings |
 | `JOB_STALE_DAYS` | 10 | Remove jobs a source has stopped listing |
 | `FOLLOW_UP_DAYS` | 7 | Tracker: remind you to follow up this many days after applying |
+| `RATE_LIMIT_ENABLED` / `RATE_LIMIT_PER_MINUTE` | true / 300 | API rate limits per client address (see "Rate limits" under REST API) |
+| `TRUST_PROXY` | – | Set behind a reverse proxy (e.g. `1`) so rate limits count real clients, not the proxy |
 | `SALARY_FX_INR` | USD=88, EUR=100, GBP=117… | Approximate exchange rates for the salary filter, e.g. `USD=86,EUR=98` (only the ones you list change) |
 | `ADZUNA_APP_ID` / `ADZUNA_APP_KEY` | – | Enables Adzuna India |
 | `JOOBLE_API_KEY` | – | Enables Jooble India |
 | `RAPIDAPI_KEY` / `JSEARCH_MAX_QUERIES` | – / 3 | Enables JSearch (Google for Jobs: LinkedIn, Indeed, Naukri…) |
-| `ENABLE_SCRAPERS` / `SCRAPER_SERVICE_URL` | false / – | Enables the LinkedIn, Naukri, Indeed and Glassdoor crawlers through scraper-service |
+| `ENABLE_SCRAPERS` / `SCRAPER_SERVICE_URL` | false / – | Enables the LinkedIn, Naukri, Indeed and Glassdoor crawlers through scraper-service, and the Instahyre, Cutshort and Wellfound sources |
+| `INDIA_BOARD_SITES` `INDIA_BOARD_INTERVAL_MINUTES` | all three / 720 | Which of instahyre, cutshort, wellfound are read, and how often (never under 360) |
 | `SCRAPER_SITES` `SCRAPER_MAX_QUERIES` `SCRAPER_RESULTS_PER_QUERY` `SCRAPER_HOURS_OLD` `SCRAPER_INTERVAL_MINUTES` | all four / 3 / 20 / 72 / 720 | Crawler volume. See [scraper-service/README.md](scraper-service/README.md) |
 
 **Add a company:** paste its careers-page URL into **Sources → Company careers boards**. No restart needed.
@@ -329,6 +416,7 @@ refresh/aggregatorService ── runs each source connector (4 at a time, each w
         │          source/connectors/remoteBoards.js    Himalayas · Remotive · RemoteOK · WWR · Jobicy · Arbeitnow · HN
         │          source/connectors/keyedApis.js       Adzuna · Jooble · JSearch
         │          source/connectors/scraper.js         LinkedIn · Naukri · Indeed · Glassdoor ──► scraper-service (JobSpy)
+        │          source/connectors/indiaBoards.js     Instahyre · Cutshort · Wellfound (public pages, robots.txt checked)
         ▼
 normalizeJob ─ sanitise HTML → keep developer roles only → classify() into a bucket → drop old postings
         ▼
@@ -364,7 +452,7 @@ failure.
 
 | Method & path | Description |
 |---|---|
-| `GET /api/jobs` | List. Query: `market`, `q`, `minScore`, `workMode`, `source`, `indiaEligibleOnly`, `postedWithinDays`, `newOnly`, `experience=fits\|fits_stated`, `minSalaryLpa`, `onlyHidden`, `sort=score\|date\|new`, `page`, `limit`. Meta: `total`, `page`, `pageSize`, `pages`, `counts` (per bucket), `lastVisitAt` |
+| `GET /api/jobs` | List. Query: `market`, `q`, `loc` (location only), `minScore`, `workMode`, `source`, `indiaEligibleOnly`, `postedWithinDays`, `newOnly`, `experience=fits\|fits_stated`, `minSalaryLpa`, `onlyHidden`, `sort=score\|date\|new`, `page`, `limit`. Meta: `total`, `page`, `pageSize`, `pages`, `counts` (per bucket), `lastVisitAt` |
 | `GET /api/jobs/:id` | Full job including description |
 | `PATCH /api/jobs/:id` | Hide: `{ hidden: true, reason, blockCompany?, hideTitleWord? }`. Unhide: `{ hidden: false, undoRules? }`. Returns what was added to the hide lists and how many other jobs it hid |
 | `GET /api/jobs/hidden-summary` | Hidden jobs per reason |
@@ -384,6 +472,26 @@ failure.
 | `POST /api/profile/resume` | Body = the resume file (PDF, DOCX or text, up to 5 MB). Returns suggested skills, years and name. Saves nothing |
 | `GET /health` | 200 when the database answers, 503 otherwise |
 
+#### Rate limits
+
+Every `/api` request counts towards a per-client limit, and the costly ones have lower limits of their own
+(`j-hunter-be/middleware/rateLimiter.js`). Over a limit the API answers **429** with
+`{ success: false, message: "Too many … Try again in N seconds." }` and `RateLimit` / `Retry-After` headers; the app shows
+that message.
+
+| Applies to | Limit per client |
+|---|---|
+| All `/api` requests | `RATE_LIMIT_PER_MINUTE` (300) a minute |
+| `POST /api/refresh` (fetches sources) | 10 per 15 minutes |
+| `PUT /api/profile` (re-scores every job) | 30 per 10 minutes |
+| `POST /api/profile/resume` | 20 per 10 minutes |
+| `POST /api/companies` (checks a careers board live) | 20 per 10 minutes |
+| `POST /api/jobs/import` (browser extension) | 120 per 10 minutes |
+
+`/health` isn't limited. Counts are kept in the backend's memory, which suits the single API process PM2 runs. The
+limits protect the API and the job sites behind it from runaway clients; they aren't a substitute for a login before
+it is put on the internet.
+
 ---
 
 ## Project structure
@@ -391,7 +499,9 @@ failure.
 ```
 J-hunter/
 ├─ README.md · SOURCES.md · NEXT_PHASE.md · pending.md · docker-compose.yml
-├─ start-all.cmd · start-all.sh      start everything in the right order
+├─ start-all.cmd · start-all.sh      start everything for development, each part in a window
+├─ start-server.cmd · start-server.sh · stop-server.*   run everything as a server under PM2
+├─ ecosystem.config.cjs · package.json · scripts/server.mjs   the PM2 processes · PM2 itself · the start/stop logic
 ├─ extension/                        "Save to J-Hunter" browser extension — see extension/README.md
 │
 ├─ j-hunter-be/                      Express API (ES modules) — see j-hunter-be/README.md
@@ -402,7 +512,7 @@ J-hunter/
 │  ├─ modules/<name>/                controller/ · model/ · service/  (one folder per domain)
 │  │    job · application · profile · company · source (+ connectors/) · refresh · stats
 │  ├─ routes/                        one router per module, mounted in routes/index.js
-│  ├─ middleware/errorHandler.js     turns service and DB errors into { success:false, message }
+│  ├─ middleware/                    errorHandler.js (errors → { success:false, message }) · rateLimiter.js
 │  ├─ utils/                         apiResponse, asyncHandler, httpError, logger, http, text, async
 │  ├─ scripts/                       refresh.js (CLI refresh) · backup.js · restore.js
 │  └─ test/                          node:test unit tests (npm test)
@@ -422,7 +532,7 @@ J-hunter/
       ├─ providers/ · hooks/         StatsProvider, ToastProvider · useStats, useToast
       ├─ services/api/               axios client + one module per resource
       ├─ constants/ · utils/         buckets, statuses · formatting
-      └─ index.css · styles/app.css  design tokens · component styles
+      └─ index.css · styles/app.css  design tokens (colours, fonts, safe areas) · component styles, phone rules last
 ```
 
 ## Troubleshooting

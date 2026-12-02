@@ -31,6 +31,10 @@ async function buildWhere(q) {
     and.push({ [Op.or]: [{ title: like }, { company: like }, { location: like }, { descriptionText: like }] });
   }
 
+  // Location only: "Pune", "Bengaluru", "Remote".
+  const loc = String(q.loc || '').trim().slice(0, 100);
+  if (loc) and.push({ location: { [Op.iLike]: `%${loc.replace(/[%_\\]/g, '\\$&')}%` } });
+
   const minScore = Number.parseInt(q.minScore, 10);
   if (Number.isFinite(minScore) && minScore > 0) and.push({ score: { [Op.gte]: minScore } });
 
@@ -77,7 +81,7 @@ async function buildWhere(q) {
 }
 
 /**
- * Query: market, q, minScore, workMode, source, indiaEligibleOnly, postedWithinDays, newOnly,
+ * Query: market, q, loc, minScore, workMode, source, indiaEligibleOnly, postedWithinDays, newOnly,
  * experience=fits|fits_stated, minSalaryLpa, includeHidden, onlyHidden, sort=score|date|new, page, limit.
  * Returns one page plus the per-market counts for the tab badges.
  */

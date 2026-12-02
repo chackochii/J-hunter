@@ -15,6 +15,10 @@ export function timeAgo(value) {
   return `${Math.floor(mo / 12)}y ago`;
 }
 
+/** "Nov 26, 2026": the date pill on job cards. */
+export const formatShortDate = (value) =>
+  value ? new Date(value).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' }) : '';
+
 export const formatDate = (value) =>
   value ? new Date(value).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }) : '';
 

@@ -82,12 +82,20 @@ function HideMenu({ job, onHide, onClose, align = 'right' }) {
 }
 
 /** A Hide button that opens the reason menu. onHide(job, { reason, blockCompany?, hideTitleWord? }). */
-export default function HideButton({ job, onHide, className = 'btn btn-ghost btn-sm', iconSize = 14, align }) {
+/** `label={false}`: only the icon (the round button on job cards). */
+export default function HideButton({ job, onHide, className = 'btn btn-ghost btn-sm', iconSize = 14, align, label = true }) {
   const [open, setOpen] = useState(false);
   return (
     <div className="hide-wrap">
-      <button type="button" className={className} onClick={() => setOpen((o) => !o)} aria-expanded={open} title="Hide this job">
-        <Icon name="eyeOff" size={iconSize} /> Hide
+      <button
+        type="button"
+        className={className}
+        onClick={() => setOpen((o) => !o)}
+        aria-expanded={open}
+        aria-label={label ? undefined : 'Hide this job'}
+        title="Hide this job"
+      >
+        <Icon name="eyeOff" size={iconSize} />{label && ' Hide'}
       </button>
       {open && (
         <HideMenu

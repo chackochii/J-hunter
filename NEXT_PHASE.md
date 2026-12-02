@@ -84,6 +84,10 @@ A small Chrome/Edge extension (Manifest V3). When **you** are viewing a job on L
 
 ### B3. More legitimate aggregators
 
+> **Update, 2 Dec 2026:** Instahyre, Cutshort and Wellfound are now read from their public pages (unofficial, robots.txt
+> checked; see SOURCES.md section 1c). foundit and Hirist can't be read without getting past their protection, so the
+> browser extension's button covers them.
+
 - **Careerjet** partner API (needs an affiliate ID). It aggregates many Indian boards.
 - **Findwork.dev** API (free key), developer jobs.
 - **USAJobs / Reed / Adzuna other countries** only if you later target those markets.
